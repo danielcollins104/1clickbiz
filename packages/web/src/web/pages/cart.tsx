@@ -31,17 +31,8 @@ export default function CartPage() {
   const anyAlreadyOwned =
     lines.some((l) => (l.slug === BUNDLE_SLUG ? Boolean(bundleOwned) : owned.has(l.slug)));
 
-  const goToNextLogicalStep = () => {
-    clear();
-    navigate(hasExistingBusiness ? "/dashboard" : "/start");
-  };
-
   const subscribe = () => {
     setError(null);
-    if (allAlreadyOwned) {
-      goToNextLogicalStep();
-      return;
-    }
     if (!session) {
       navigate(`/login?next=${encodeURIComponent("/subscribe")}`);
       return;
@@ -287,7 +278,7 @@ export default function CartPage() {
                 <div className="space-y-2.5 pt-1">
                   <div className="b3 bg-mint p-3 text-xs font-black text-ink flex items-center gap-2">
                     <Check className="h-4 w-4 shrink-0" strokeWidth={3.5} />
-                    <span>Already unlocked in your plan — no payment needed!</span>
+                    <span>Unlocked in your account — ready to build!</span>
                   </div>
                   <Link
                     to="/start"
@@ -297,10 +288,22 @@ export default function CartPage() {
                     <Rocket className="h-5 w-5 fill-ink" strokeWidth={2.5} />
                     Next Step: Start Business Wizard <ArrowRight className="h-5 w-5" strokeWidth={3} />
                   </Link>
+                  <button
+                    type="button"
+                    onClick={subscribe}
+                    disabled={checkout.isPending}
+                    className="btn bg-ink text-sun w-full text-xs font-black shadow-[3px_3px_0_#79e784] cursor-pointer flex items-center justify-center gap-2 hover:bg-neutral-800"
+                  >
+                    {checkout.isPending ? (
+                      <><Loader2 className="h-4 w-4 animate-spin" strokeWidth={3} /> Opening Stripe Checkout…</>
+                    ) : (
+                      <><CreditCard className="h-4 w-4 text-mint" strokeWidth={2.5} /> Open Live Stripe Checkout · {money(subtotal)}/mo</>
+                    )}
+                  </button>
                   <Link
                     to="/dashboard"
                     onClick={() => clear()}
-                    className="btn btn-quiet w-full text-sm font-black cursor-pointer flex items-center justify-center gap-2"
+                    className="btn btn-quiet w-full text-xs font-black cursor-pointer flex items-center justify-center gap-2"
                   >
                     <LayoutDashboard className="h-4 w-4" strokeWidth={2.5} />
                     Open My Business Dashboard

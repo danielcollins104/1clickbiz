@@ -1077,10 +1077,34 @@ const LOCAL_SUB_KEY = "1cb_local_subscription";
 
 export function useCheckout() {
   const qc = useQueryClient();
+  const { data: session } = useSession();
   const baseOpts = orpc.billing.checkout.mutationOptions();
   return useMutation({
     ...baseOpts,
     mutationFn: async (input: { slugs: string[] }, ctx) => {
+      // 1. Try Cloudflare Worker live Stripe + Autumn checkout endpoint (/api/checkout)
+      try {
+        const workerRes = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slugs: input.slugs,
+            customerId: session?.user?.id,
+            email: session?.user?.email,
+            name: session?.user?.name,
+          }),
+        });
+        if (workerRes.ok) {
+          const data = await workerRes.json();
+          if (data?.url) {
+            return { url: data.url as string, alreadyOwned: false };
+          }
+        }
+      } catch (workerErr) {
+        console.warn("[useCheckout] /api/checkout worker call failed:", workerErr);
+      }
+
+      // 2. Try standard oRPC backend checkout
       try {
         if (baseOpts.mutationFn) {
           return await baseOpts.mutationFn(input, ctx);
@@ -1118,10 +1142,24 @@ export function useCheckout() {
 }
 
 export function usePortal() {
+  const { data: session } = useSession();
   const baseOpts = orpc.billing.portal.mutationOptions();
   return useMutation({
     ...baseOpts,
     mutationFn: async (input: Record<string, never>, ctx) => {
+      try {
+        const workerRes = await fetch("/api/portal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ customerId: session?.user?.id }),
+        });
+        if (workerRes.ok) {
+          const data = await workerRes.json();
+          if (data?.url) return { url: data.url as string };
+        }
+      } catch {
+        // Ignore worker error
+      }
       try {
         if (baseOpts.mutationFn) return await baseOpts.mutationFn(input, ctx);
       } catch {
