@@ -732,6 +732,119 @@ export function NameViewer({ content, choose, choosing }: ViewerProps) {
 
 /* ---------------- 02 Business Plan ---------------- */
 
+const PLAN_TONES = ["sun", "mint", "cream"] as const;
+type PlanTone = (typeof PLAN_TONES)[number];
+
+const PLAN_HEADER: Record<PlanTone, string> = {
+  sun: "bg-sun",
+  mint: "bg-mint",
+  cream: "bg-cream",
+};
+
+const PLAN_STEP: Record<PlanTone, string> = {
+  sun: "bg-sun",
+  mint: "bg-mint",
+  cream: "bg-cream",
+};
+
+const PLAN_EXPLAINERS = {
+  "Executive summary": "A short overview of the whole business: what you sell, who it is for, and how it makes money.",
+  Problem: "The customer pain or gap this business is meant to solve.",
+  Solution: "How your offer fixes that problem in a simple, practical way.",
+  "Target market": "The people most likely to buy from you, and why they would care.",
+  "Your edge": "What makes you different from other options a customer could choose.",
+  Competitors: "Other businesses or alternatives a customer might use instead of you.",
+  Pricing: "What you charge, and what the customer gets at each price.",
+  Marketing: "How you plan to find customers and get them to buy.",
+  Operations: "How the work gets done day to day after someone pays.",
+  "Startup costs": "The money you need to spend to launch and get the business running.",
+  "12-month projection": "A month-by-month estimate of sales and costs for the first year. It is a forecast, not a guarantee.",
+  Milestones: "The main goals you aim to hit, and when you plan to hit them.",
+  Risks: "What could go wrong, and how you plan to reduce or handle each risk.",
+} as const;
+
+type PlanSectionTitle = keyof typeof PLAN_EXPLAINERS;
+
+/** Business-plan-only section card. Shared Section stays unchanged for other tools. */
+function PlanSection({
+  title,
+  kicker,
+  children,
+  tone = "sun",
+  index,
+}: {
+  title: PlanSectionTitle;
+  kicker?: string;
+  children: React.ReactNode;
+  tone?: PlanTone;
+  index?: number;
+}) {
+  const explainer = PLAN_EXPLAINERS[title];
+  return (
+    <section className="card plan-section overflow-hidden bg-paper">
+      <header className={`border-b-[3px] border-ink px-4 py-3 sm:px-5 ${PLAN_HEADER[tone]}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {typeof index === "number" && (
+              <span className="grid h-8 w-8 shrink-0 place-items-center border-[3px] border-ink bg-ink text-[11px] font-black tracking-wider text-sun">
+                {String(index).padStart(2, "0")}
+              </span>
+            )}
+            <h3 className="display text-xl text-ink">{title}</h3>
+          </div>
+          {kicker && (
+            <span className="chip shrink-0 bg-paper text-ink">{kicker}</span>
+          )}
+        </div>
+        <aside className="plan-helper mt-2 border-2 border-dashed border-ink bg-paper px-3 py-2">
+          <p className="text-[10px] font-black uppercase tracking-wider text-ink">
+            For you, not included in the final plan
+          </p>
+          <p className="mt-0.5 text-xs font-semibold leading-snug text-ink">{explainer}</p>
+        </aside>
+      </header>
+      <div className="bg-paper p-5 text-ink">{children}</div>
+    </section>
+  );
+}
+
+function PlanMilestoneTimeline({
+  items,
+}: {
+  items: { when?: string; month?: string; goal: string }[];
+}) {
+  if (!items.length) return <p className="text-sm font-semibold text-muted">None.</p>;
+  return (
+    <ol className="plan-timeline relative m-0 list-none p-0">
+      {items.map((item, i) => {
+        const tone = PLAN_TONES[i % PLAN_TONES.length]!;
+        const last = i === items.length - 1;
+        return (
+          <li key={i} className="relative flex gap-3 pb-5 last:pb-0 sm:gap-4">
+            <div className="relative flex w-10 shrink-0 flex-col items-center sm:w-12">
+              {!last && (
+                <span
+                  aria-hidden
+                  className="absolute top-10 bottom-0 w-[3px] bg-ink sm:top-12"
+                />
+              )}
+              <span
+                className={`relative z-10 grid h-10 w-10 place-items-center border-[3px] border-ink text-sm font-black shadow-[3px_3px_0_#131313] sm:h-12 sm:w-12 ${PLAN_STEP[tone]}`}
+              >
+                {String(i + 1).padStart(2, "0")}
+              </span>
+            </div>
+            <article className={`min-w-0 flex-1 border-[3px] border-ink p-3 shadow-[4px_4px_0_#131313] sm:p-4 ${PLAN_STEP[tone]}`}>
+              <p className="chip mb-2 bg-paper">{item.when || item.month}</p>
+              <p className="font-semibold leading-snug text-ink">{item.goal}</p>
+            </article>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function PlanViewer({ content: c, bizName }: ViewerProps) {
   const cur = /^[A-Z]{3}$/.test(c.currency ?? "") ? c.currency : "USD";
   const fmt = (n: number) => {
@@ -768,43 +881,46 @@ export function PlanViewer({ content: c, bizName }: ViewerProps) {
   ].join("\n");
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-3">
+    <div className="plan-packet space-y-6">
+      <div className="plan-packet-actions flex flex-wrap gap-3">
         <CopyButton text={asText} label="Copy whole plan" />
         <button type="button" className="btn btn-sm btn-quiet" onClick={() => window.print()}>Print / save PDF</button>
       </div>
-      <Section title="Executive summary">
+      <PlanSection title="Executive summary" tone="sun" index={1}>
         <p className="text-lg font-semibold leading-relaxed">{c.executiveSummary}</p>
-      </Section>
+      </PlanSection>
       <div className="grid gap-6 md:grid-cols-2">
-        <Section title="Problem"><p className="font-semibold">{c.problem}</p></Section>
-        <Section title="Solution"><p className="font-semibold">{c.solution}</p></Section>
-        <Section title="Target market"><p className="font-semibold">{c.targetMarket}</p></Section>
-        <Section title="Your edge"><p className="font-semibold">{c.advantage || c.uniqueValue}</p></Section>
+        <PlanSection title="Problem" tone="mint" index={2}><p className="font-semibold">{c.problem}</p></PlanSection>
+        <PlanSection title="Solution" tone="cream" index={3}><p className="font-semibold">{c.solution}</p></PlanSection>
+        <PlanSection title="Target market" tone="sun" index={4}><p className="font-semibold">{c.targetMarket}</p></PlanSection>
+        <PlanSection title="Your edge" tone="mint" index={5}><p className="font-semibold">{c.advantage || c.uniqueValue}</p></PlanSection>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
-        <Section title="Competitors">
+        <PlanSection title="Competitors" tone="cream" index={6}>
           <ul className="space-y-3">
             {(c.competitors ?? []).map((x: { name: string; note: string }, i: number) => (
-              <li key={i}><b className="font-extrabold">{x.name}</b><p className="text-sm font-semibold">{x.note}</p></li>
-            ))}
-          </ul>
-        </Section>
-        <Section title="Pricing">
-          <ul className="space-y-3">
-            {(c.pricing ?? []).map((x: { item: string; price: string; note: string }, i: number) => (
-              <li key={i} className="flex justify-between gap-4">
-                <span><b className="font-extrabold">{x.item}</b><span className="block text-sm font-semibold">{x.note}</span></span>
-                <span className="display shrink-0 text-lg">{x.price}</span>
+              <li key={i} className="border-l-[6px] border-ink bg-cream/70 px-3 py-2">
+                <b className="font-extrabold">{x.name}</b>
+                <p className="text-sm font-semibold">{x.note}</p>
               </li>
             ))}
           </ul>
-        </Section>
-        <Section title="Marketing"><List items={c.marketing} /></Section>
-        <Section title="Operations"><List items={c.operations} /></Section>
+        </PlanSection>
+        <PlanSection title="Pricing" tone="sun" index={7}>
+          <ul className="space-y-3">
+            {(c.pricing ?? []).map((x: { item: string; price: string; note: string }, i: number) => (
+              <li key={i} className="flex justify-between gap-4 border-b-[3px] border-ink pb-3 last:border-0 last:pb-0">
+                <span><b className="font-extrabold">{x.item}</b><span className="block text-sm font-semibold">{x.note}</span></span>
+                <span className="chip shrink-0 bg-sun display text-base normal-case tracking-normal">{x.price}</span>
+              </li>
+            ))}
+          </ul>
+        </PlanSection>
+        <PlanSection title="Marketing" tone="mint" index={8}><List items={c.marketing} /></PlanSection>
+        <PlanSection title="Operations" tone="cream" index={9}><List items={c.operations} /></PlanSection>
       </div>
 
-      <Section title="Startup costs" kicker={`Total ${fmt(totalCost)}`}>
+      <PlanSection title="Startup costs" kicker={`Total ${fmt(totalCost)}`} tone="sun" index={10}>
         <table className="w-full text-left text-sm">
           <tbody>
             {costs.map((x, i) => (
@@ -813,11 +929,15 @@ export function PlanViewer({ content: c, bizName }: ViewerProps) {
                 <td className="py-2 text-right font-extrabold">{fmt(x.cost)}</td>
               </tr>
             ))}
+            <tr className="bg-sun">
+              <td className="px-2 py-2 font-extrabold uppercase">Total</td>
+              <td className="px-2 py-2 text-right font-extrabold">{fmt(totalCost)}</td>
+            </tr>
           </tbody>
         </table>
-      </Section>
+      </PlanSection>
 
-      <Section title="12-month projection" kicker="Estimate">
+      <PlanSection title="12-month projection" kicker="Estimate" tone="mint" index={11}>
         <div className="mb-4 flex flex-wrap gap-3 text-sm">
           <span className="chip bg-sun">Revenue {fmt(totRev)}</span>
           <span className="chip bg-paper">Costs {fmt(totCost)}</span>
@@ -838,36 +958,35 @@ export function PlanViewer({ content: c, bizName }: ViewerProps) {
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[640px] text-right text-sm">
             <thead>
-              <tr className="border-b-[3px] border-ink">
-                <th className="py-2 text-left font-extrabold uppercase">Month</th>
+              <tr className="border-b-[3px] border-ink bg-cream">
+                <th className="px-1 py-2 text-left font-extrabold uppercase">Month</th>
                 {projection.map((p) => <th key={p.month} className="px-1 py-2 font-extrabold">{p.month}</th>)}
               </tr>
             </thead>
             <tbody className="font-semibold">
               <tr className="border-b-[3px] border-ink"><td className="py-2 text-left font-extrabold">Revenue</td>{projection.map((p) => <td key={p.month} className="px-1">{fmt(p.revenue)}</td>)}</tr>
               <tr className="border-b-[3px] border-ink"><td className="py-2 text-left font-extrabold">Costs</td>{projection.map((p) => <td key={p.month} className="px-1">{fmt(p.costs)}</td>)}</tr>
-              <tr><td className="py-2 text-left font-extrabold">Net</td>{projection.map((p) => <td key={p.month} className="px-1 font-extrabold">{fmt(p.revenue - p.costs)}</td>)}</tr>
+              <tr className="bg-mint/50"><td className="py-2 text-left font-extrabold">Net</td>{projection.map((p) => <td key={p.month} className="px-1 font-extrabold">{fmt(p.revenue - p.costs)}</td>)}</tr>
             </tbody>
           </table>
         </div>
         <p className="mt-4 text-xs font-bold uppercase text-muted">AI estimate from your answers. Not financial advice.</p>
-      </Section>
+      </PlanSection>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Section title="Milestones">
-          <ol className="space-y-3">
-            {(c.milestones ?? []).map((x: { when?: string; month?: string; goal: string }, i: number) => (
-              <li key={i} className="flex gap-3"><span className="chip shrink-0 bg-sun">{x.when || x.month}</span><span className="font-semibold">{x.goal}</span></li>
-            ))}
-          </ol>
-        </Section>
-        <Section title="Risks">
+        <PlanSection title="Milestones" tone="cream" index={12}>
+          <PlanMilestoneTimeline items={(c.milestones ?? []) as { when?: string; month?: string; goal: string }[]} />
+        </PlanSection>
+        <PlanSection title="Risks" tone="sun" index={13}>
           <ul className="space-y-3">
             {(c.risks ?? []).map((x: { risk: string; mitigation: string }, i: number) => (
-              <li key={i}><b className="font-extrabold">{x.risk}</b><p className="text-sm font-semibold">→ {x.mitigation}</p></li>
+              <li key={i} className="border-[3px] border-ink bg-cream p-3">
+                <b className="font-extrabold">{x.risk}</b>
+                <p className="mt-1 text-sm font-semibold">→ {x.mitigation}</p>
+              </li>
             ))}
           </ul>
-        </Section>
+        </PlanSection>
       </div>
     </div>
   );
