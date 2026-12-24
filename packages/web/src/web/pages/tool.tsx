@@ -30,10 +30,14 @@ const KEEP_GOING_BY_SLUG: Record<string, string> = {
   "launch-checklist": "Keep going — every checked box makes this a real business.",
   "funding-finder": "Keep going — funding follows a business that keeps moving.",
   "customer-crm": "Keep going — every lead you track is a chance to earn.",
-  "ai-advisor": "Keep going — you finished the suite. Put this business to work.",
+  "ai-advisor": "Keep going — ask one more question, then take the next step.",
+  "cold-outreach": "Keep going — a clear pitch is ready. Send it and keep moving.",
+  "competitor-radar": "Keep going — you can see the gap. Use it on the next step.",
+  "seo-engine": "Keep going — the keywords are mapped. Put this business to work.",
 };
 
 const KEEP_GOING_FALLBACK = "Keep going — the next step is right in front of you.";
+const KEEP_GOING_LAST = "Keep going — you finished the last tool. Put this business to work.";
 
 const TOOL_USER_TIPS: Record<string, { whatItDoes: string; howToUse: string }> = {
   "idea-wizard": {
@@ -119,7 +123,9 @@ export default function ToolPage({ slug }: { slug: string }) {
   const prevTool = currentIdx > 0 ? TOOLS[currentIdx - 1] : null;
   const nextTool = currentIdx >= 0 && currentIdx < TOOLS.length - 1 ? TOOLS[currentIdx + 1] : null;
   const tip = TOOL_USER_TIPS[slug];
-  const keepGoing = KEEP_GOING_BY_SLUG[slug] ?? KEEP_GOING_FALLBACK;
+  const keepGoing = nextTool
+    ? (KEEP_GOING_BY_SLUG[slug] ?? KEEP_GOING_FALLBACK)
+    : KEEP_GOING_LAST;
 
   const owned = access?.tools.includes(slug) ?? false;
   const asset = data?.assets[slug];
