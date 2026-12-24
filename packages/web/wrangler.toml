@@ -2,6 +2,10 @@ name = "1clickbiz"
 main = "worker.mjs"
 compatibility_date = "2026-01-01"
 
+# Workers Builds runs `wrangler preview` on pull-request branches.
+# The previews block is required for that command, even when it is empty.
+previews = { }
+
 [[routes]]
 pattern = "1clickbiz.app/api/*"
 zone_name = "1clickbiz.app"
