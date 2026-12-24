@@ -43,9 +43,11 @@ export default function CartPage() {
         onSuccess: (res) => {
           if (res.url) {
             window.location.href = res.url;
-          } else {
+          } else if (res.alreadyOwned) {
             clear();
             navigate(hasExistingBusiness ? "/dashboard?checkout=success" : "/start");
+          } else {
+            setError("Subscription checkout couldn't start. Payment was not verified.");
           }
         },
         onError: (e) => setError(errorMessage(e, "Subscription checkout couldn't start. Try again.")),

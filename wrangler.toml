@@ -2,8 +2,20 @@ name = "1clickbiz"
 main = "worker.mjs"
 compatibility_date = "2026-01-01"
 
+# Bind /api/* on the production domain after the Worker is deployed.
+# Static assets can keep being served by the current host until the Worker
+# is also attached to the full site.
+[[routes]]
+pattern = "1clickbiz.app/api/*"
+zone_name = "1clickbiz.app"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
+
+# Secrets and vars are set in Cloudflare, never committed:
+#   AUTUMN_SECRET_KEY  — required for checkout, portal, and access checks
+#   API_ORIGIN         — origin of the full Hono backend for /api/auth, /api/rpc,
+#                        /api/gemini, and other routes the Worker does not implement

@@ -2,6 +2,10 @@ name = "1clickbiz"
 main = "worker.mjs"
 compatibility_date = "2026-01-01"
 
+[[routes]]
+pattern = "1clickbiz.app/api/*"
+zone_name = "1clickbiz.app"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
