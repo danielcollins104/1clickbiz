@@ -1,6 +1,6 @@
 import { useMemo, useRef, useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowUpRight, BookOpen, Check, Cpu, Loader2, Plus, Send, Trash2, Search, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, Cpu, Loader2, Plus, Quote, Send, Trash2, Search, ExternalLink, Sparkles } from "lucide-react";
 import { GeminiChatbot, synthesizeVanguardExecutiveReply } from "../GeminiChatbot";
 import { useNotebook } from "../../context/NotebookContext";
 import { AUTO_TASKS } from "../../../api/catalog";
@@ -96,6 +96,41 @@ type Fund = {
   why: string;
   verifiedLink: boolean;
 };
+
+/** Published grant and loan stories. Quotes were checked against the linked sources. */
+const FUNDING_STORIES = [
+  {
+    quote: "We are grateful that we were awarded the grant and are confident it will get us through this difficult time.",
+    name: "Melissa Carunchia",
+    detail: "Co-owner, Tygart Valley Cinemas · Shuttered Venue Operators Grant",
+    source: "SBA newsroom",
+    href: "https://www.sba.gov/sba-newsroom/2021/08/27/sba-opens-supplemental-grant-applications-shuttered-venue-operators-grant-awardees/",
+  },
+  {
+    quote: "Thanks to the PPP, Margarita's has found a silver lining and decided to expand its business to compete against big chains",
+    name: "Tim Kuehn",
+    detail: "Owner, Margarita's Famous Mexican Food and Cantina · Paycheck Protection Program loan",
+    source: "SBA Office of Advocacy",
+    href: "https://advocacy.sba.gov/2020/09/08/a-silver-lining-in-unprecedented-times/",
+  },
+  {
+    quote: "When I was awarded the Amber Grant, not only was it a huge financial benefit, but it truly gave me the encouragement I needed to know that I was not crazy for starting this business.",
+    name: "Valorie Nash",
+    detail: "Kavalena Clothing · Amber Grant",
+    source: "WomensNet Amber Grant interview",
+    href: "https://ambergrantsforwomen.com/interview-with-january-2012-amber-grant-winner/",
+  },
+] as const;
+
+/** Query and Google URL for a funding option that has no official page URL. */
+function fundingProviderSearch(provider: string | undefined, name: string | undefined) {
+  const query =
+    [provider, name]
+      .map((part) => (part ?? "").trim())
+      .filter(Boolean)
+      .join(" ") || "small business funding";
+  return { query, href: `https://www.google.com/search?q=${encodeURIComponent(query)}` };
+}
 
 export function FundingViewer({ content: c }: ViewerProps) {
   const results = (c.results ?? []) as Fund[];
@@ -220,38 +255,50 @@ export function FundingViewer({ content: c }: ViewerProps) {
         <div className="card bg-paper p-6 font-bold">The search didn't turn up anything usable. Regenerate with a broader location or a different angle.</div>
       )}
       <div className="grid gap-6 lg:grid-cols-2">
-        {shown.map((r, i) => (
-          <article key={i} className="card flex flex-col bg-paper">
-            <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink px-5 py-3">
-              <span className="chip bg-sun">{r.type}</span>
-              <span className="text-sm font-extrabold uppercase" aria-label={`Fit ${r.fit} of 5`}>
-                Fit {"■".repeat(Math.max(0, Math.min(5, Math.round(r.fit))))}<span className="opacity-25">{"■".repeat(5 - Math.max(0, Math.min(5, Math.round(r.fit))))}</span>
-              </span>
-            </div>
-            <div className="flex flex-1 flex-col gap-3 p-5">
-              <div>
-                <h3 className="display text-xl leading-tight">{r.name}</h3>
-                <p className="text-sm font-bold">{r.provider}</p>
+        {shown.map((r, i) => {
+          const search = r.url ? null : fundingProviderSearch(r.provider, r.name);
+          return (
+            <article key={i} className="card flex flex-col bg-paper">
+              <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink px-5 py-3">
+                <span className="chip bg-sun">{r.type}</span>
+                <span className="text-sm font-extrabold uppercase" aria-label={`Fit ${r.fit} of 5`}>
+                  Fit {"■".repeat(Math.max(0, Math.min(5, Math.round(r.fit))))}<span className="opacity-25">{"■".repeat(5 - Math.max(0, Math.min(5, Math.round(r.fit))))}</span>
+                </span>
               </div>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="font-extrabold uppercase">Amount</dt><dd className="font-semibold">{r.amount}</dd></div>
-                <div><dt className="font-extrabold uppercase">Deadline</dt><dd className="font-semibold">{r.deadline}</dd></div>
-                <div className="col-span-2"><dt className="font-extrabold uppercase">Eligibility</dt><dd className="font-semibold">{r.eligibility}</dd></div>
-              </dl>
-              <p className="text-sm font-semibold"><b className="font-extrabold uppercase">Why it fits · </b>{r.why}</p>
-              <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
-                {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer noopener" className="btn btn-sm">
-                    Official page <ArrowUpRight className="h-4 w-4" strokeWidth={3} />
-                  </a>
-                ) : (
-                  <span className="chip bg-cream">No link found. Search the provider's name</span>
-                )}
-                {r.url && !r.verifiedLink && <span className="text-xs font-bold uppercase text-muted">Link not in search sources. Double-check it</span>}
+              <div className="flex flex-1 flex-col gap-3 p-5">
+                <div>
+                  <h3 className="display text-xl leading-tight">{r.name}</h3>
+                  <p className="text-sm font-bold">{r.provider}</p>
+                </div>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div><dt className="font-extrabold uppercase">Amount</dt><dd className="font-semibold">{r.amount}</dd></div>
+                  <div><dt className="font-extrabold uppercase">Deadline</dt><dd className="font-semibold">{r.deadline}</dd></div>
+                  <div className="col-span-2"><dt className="font-extrabold uppercase">Eligibility</dt><dd className="font-semibold">{r.eligibility}</dd></div>
+                </dl>
+                <p className="text-sm font-semibold"><b className="font-extrabold uppercase">Why it fits · </b>{r.why}</p>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
+                  {r.url ? (
+                    <a href={r.url} target="_blank" rel="noreferrer noopener" className="btn btn-sm">
+                      Official page <ArrowUpRight className="h-4 w-4" strokeWidth={3} />
+                    </a>
+                  ) : search ? (
+                    <a
+                      href={search.href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="chip cursor-pointer bg-cream no-underline hover:bg-sun"
+                      aria-label={`Search the web for ${search.query}`}
+                    >
+                      <Search className="h-3.5 w-3.5" strokeWidth={3} />
+                      No link found. Search the provider's name
+                    </a>
+                  ) : null}
+                  {r.url && !r.verifiedLink && <span className="text-xs font-bold uppercase text-muted">Link not in search sources. Double-check it</span>}
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
       {sources.length > 0 && (
         <Section title="Sources" kicker={`${sources.length} pages`}>
@@ -262,6 +309,24 @@ export function FundingViewer({ content: c }: ViewerProps) {
           </ol>
         </Section>
       )}
+      <Section title="People who got funded" kicker="Published stories">
+        <p className="mb-4 text-sm font-semibold">
+          These are real public quotes from founders who received grants or loans. They are not 1 Click Business customer results.
+        </p>
+        <div className="grid gap-4 md:grid-cols-3">
+          {FUNDING_STORIES.map((story) => (
+            <figure key={story.href} className="b3 flex flex-col gap-3 bg-cream p-4">
+              <Quote className="h-5 w-5" strokeWidth={3} aria-hidden />
+              <blockquote className="text-sm font-semibold leading-relaxed">“{story.quote}”</blockquote>
+              <figcaption className="mt-auto space-y-1">
+                <p className="font-extrabold">{story.name}</p>
+                <p className="text-xs font-bold uppercase text-muted">{story.detail}</p>
+                <p className="text-sm"><ExtLink href={story.href}>{story.source}</ExtLink></p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </Section>
     </div>
   );
 }
