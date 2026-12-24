@@ -197,6 +197,61 @@ app.post("/api/logo/tweak", async (c) => {
   }
 });
 
+// Variations of one chosen logo. Hosted image-model versions need gateway + S3.
+app.post("/api/logo/variations", async (c) => {
+  try {
+    if (!process.env.AI_GATEWAY_API_KEY || !process.env.S3_BUCKET) {
+      return c.json({ error: "Hosted logo variations are not configured." }, 503);
+    }
+    const body = await c.req.json();
+    const businessName = String(body.businessName || "Brand");
+    const promptUsed = String(body.promptUsed || body.styleLabel || "brand logo");
+    const palette = body.palette || {};
+    const slug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "brand";
+    const recipes = [
+      "the original chosen logo",
+      "the same logo with bolder lines",
+      "the same logo with inverted colors",
+      "the same logo as a compact lockup",
+      "the same logo on a dark background",
+      "the same logo with the accent color leading",
+    ];
+    const variations = [];
+    for (const [idx, recipe] of recipes.entries()) {
+      const img = await genImage(
+        [
+          `Create a variation of this exact existing logo for "${businessName}".`,
+          `Keep the same mark, name, and brand identity.`,
+          `Original direction: ${promptUsed}.`,
+          `Make ${recipe}.`,
+          `Colors: ${palette.primary || ""}, ${palette.secondary || ""}, ${palette.accent || ""}.`,
+          "Square brand mark.",
+        ].join(" "),
+        {
+          businessId: 0,
+          slug,
+          name: businessName,
+          intake: {} as Intake,
+          assets: {},
+        },
+        `logo-variation-${idx}`,
+      );
+      variations.push({
+        variationId: `hosted-${idx}`,
+        imageUrl: await signedUrl(img.key),
+        key: img.key,
+      });
+    }
+    return c.json({ variations });
+  } catch (err) {
+    console.error("[logo-variations-error]", err);
+    return c.json(
+      { error: err instanceof Error ? err.message : "Failed to make logo variations" },
+      500,
+    );
+  }
+});
+
 // Gemini Google Maps Grounding endpoint
 app.post("/api/gemini/maps-grounding", async (c) => {
   try {

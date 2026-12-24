@@ -169,6 +169,142 @@ function applyAdjustmentMarks(svgCode: string, adjustment: string, palette: Logo
   return next;
 }
 
+export type LogoVariation = GeneratedLogoConcept & {
+  variationId: string;
+  variationLabel: string;
+  variationHint: string;
+};
+
+const LOGO_VARIATION_RECIPES: { id: string; label: string; hint: string }[] = [
+  { id: "original", label: "Your chosen logo", hint: "The version you picked" },
+  { id: "bolder", label: "Bolder lines", hint: "Same mark, heavier strokes" },
+  { id: "invert", label: "Inverted colors", hint: "Same mark, light and dark swapped" },
+  { id: "compact", label: "Compact lockup", hint: "Same mark, tighter spacing" },
+  { id: "dark", label: "Dark background", hint: "Same mark on a dark field" },
+  { id: "accent", label: "Accent swap", hint: "Same mark, accent color leads" },
+];
+
+function svgDataUrlFrom(svgCode: string) {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svgCode)}`;
+}
+
+function swapHexColors(svg: string, a: string, b: string) {
+  if (!a || !b || a.toLowerCase() === b.toLowerCase()) return svg;
+  return svg.split(a).join("__SWAP_A__").split(b).join(a).split("__SWAP_A__").join(b);
+}
+
+function varyChosenSvg(svgCode: string, recipeId: string, palette: LogoPalette): string {
+  if (!svgCode) return svgCode;
+  if (recipeId === "bolder") {
+    const thickened = /stroke-width="/.test(svgCode)
+      ? svgCode.replace(/stroke-width="([\d.]+)"/g, (_, n) => `stroke-width="${Math.min(16, Number(n) + 4)}"`)
+      : svgCode;
+    return thickened
+      .replace(/<svg\b([^>]*)>/i, `<svg$1><g transform="translate(-20 -18) scale(1.12)">`)
+      .replace(/<\/svg>\s*$/i, "</g></svg>");
+  }
+  if (recipeId === "invert") {
+    const swapped = swapHexColors(svgCode, palette.primary, palette.secondary);
+    return swapped.replace(/<text\b([^>]*?)fill="[^"]*"/gi, `<text$1fill="${palette.secondary}"`);
+  }
+  if (recipeId === "compact") {
+    return svgCode.replace(
+      /<svg\b([^>]*)>/i,
+      `<svg$1><g transform="translate(20 16) scale(0.9)">`,
+    ).replace(/<\/svg>\s*$/i, "</g></svg>");
+  }
+  if (recipeId === "dark") {
+    return svgCode
+      .replace(/<rect\b([^>]*?)fill="[^"]*"/i, `<rect$1fill="#131313"`)
+      .replace(/<text\b([^>]*?)fill="[^"]*"/gi, `<text$1fill="#FAF7F0"`);
+  }
+  if (recipeId === "accent") {
+    return swapHexColors(svgCode, palette.primary, palette.accent);
+  }
+  return svgCode;
+}
+
+/** Build versions of one chosen logo. Each card is a treatment of that same mark. */
+export function generateLogoVariations(opts: {
+  concept: GeneratedLogoConcept;
+  businessName: string;
+  palette: LogoPalette;
+}): LogoVariation[] {
+  const baseSvg = opts.concept.svgCode || "";
+  return LOGO_VARIATION_RECIPES.map((recipe, idx) => {
+    const svgCode = varyChosenSvg(baseSvg, recipe.id, opts.palette);
+    const svgDataUrl = svgDataUrlFrom(svgCode);
+    const diffusionUrl = buildDiffusionLogoUrl({
+      businessName: opts.businessName,
+      prompt: `${opts.concept.promptUsed || opts.concept.styleLabel}. Keep this exact same logo. Variation: ${recipe.hint}`,
+      styleLabel: opts.concept.styleLabel,
+      palette: opts.palette,
+      seed: 1200 + idx * 41,
+    });
+    const useDiffusion = opts.concept.activeMode === "diffusion";
+    return {
+      ...opts.concept,
+      id: `${opts.concept.id}-var-${recipe.id}`,
+      name: `${opts.concept.name} — ${recipe.label}`,
+      variationId: recipe.id,
+      variationLabel: recipe.label,
+      variationHint: recipe.hint,
+      rationale: recipe.hint,
+      svgCode,
+      svgDataUrl,
+      diffusionUrl,
+      image: {
+        key: `${opts.concept.image?.key || opts.concept.id}-${recipe.id}`,
+        url: useDiffusion ? diffusionUrl : svgDataUrl,
+      },
+    };
+  });
+}
+
+/** Client call: try hosted variations, then fall back to in-browser treatments of the chosen SVG. */
+export async function requestLogoVariations(opts: {
+  concept: GeneratedLogoConcept;
+  businessName: string;
+  palette: LogoPalette;
+}): Promise<LogoVariation[]> {
+  try {
+    const res = await fetch("/api/logo/variations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        businessName: opts.businessName,
+        promptUsed: opts.concept.promptUsed,
+        styleLabel: opts.concept.styleLabel,
+        svgCode: opts.concept.svgCode,
+        palette: opts.palette,
+        activeMode: opts.concept.activeMode,
+      }),
+    });
+    const type = res.headers.get("content-type") || "";
+    if (res.ok && type.includes("application/json")) {
+      const data = (await res.json()) as { variations?: Array<Partial<LogoVariation> & { imageUrl?: string; key?: string }> };
+      if (Array.isArray(data.variations) && data.variations.length > 0) {
+        const local = generateLogoVariations(opts);
+        return local.map((recipe, i) => {
+          const hosted = data.variations?.[i];
+          if (!hosted?.imageUrl && !hosted?.image?.url) return recipe;
+          return {
+            ...recipe,
+            ...hosted,
+            image: {
+              key: hosted.key || hosted.image?.key || recipe.image.key,
+              url: hosted.imageUrl || hosted.image?.url || recipe.image.url,
+            },
+          };
+        });
+      }
+    }
+  } catch {
+    // Hosted image variations need the backend; the browser path still varies the chosen mark.
+  }
+  return generateLogoVariations(opts);
+}
+
 function escapeXml(str: string): string {
   return str
     .replace(/&/g, "&amp;")

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import {
   Check,
   Code2,
@@ -203,6 +204,7 @@ const QUICK_MOTIFS = [
 ];
 
 export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName }: ViewerProps) {
+  const [, setLocation] = useLocation();
   const chosen = typeof content.chosen === "number" ? content.chosen : 0;
   const [brandTitle, setBrandTitle] = useState(bizName || "1 Click Business");
   const [tagline, setTagline] = useState("AI LAUNCH STUDIO");
@@ -289,7 +291,7 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
         geminiApiKey: geminiKey.trim() || undefined,
       });
       setConcepts(next);
-      saveLocalLogoConcepts(bizId, next, chosen);
+      saveLocalLogoConcepts(bizId, next, chosen, { variations: [], chosenVariation: 0, variationSourceId: "" });
     } finally {
       setIsGenerating(false);
     }
@@ -311,8 +313,9 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
   };
 
   const handleSelectConcept = (idx: number) => {
-    saveLocalLogoConcepts(bizId, concepts, idx);
+    saveLocalLogoConcepts(bizId, concepts, idx, { variations: [], chosenVariation: 0, variationSourceId: "" });
     if (choose) choose(idx);
+    setLocation(`/dashboard/logo-generation/variations?c=${idx}${bizId ? `&b=${bizId}` : ""}`);
   };
 
   const handleTweakChosen = async () => {
@@ -335,7 +338,7 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
       });
       const next = concepts.map((c, i) => (i === chosen ? tweaked : c));
       setConcepts(next);
-      saveLocalLogoConcepts(bizId, next, chosen);
+      saveLocalLogoConcepts(bizId, next, chosen, { variations: [], chosenVariation: 0, variationSourceId: "" });
       setTweakPrompt("");
     } catch (err) {
       setTweakError(err instanceof Error ? err.message : "Could not adjust that logo. Try again.");
@@ -661,9 +664,15 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
                     onClick={() => handleSelectConcept(i)}
                   />
                   {isSelected && (
-                    <span className="text-[11px] font-black uppercase text-emerald-800">
-                      ✓ Active on /sites/{bizSlug}
-                    </span>
+                    <button
+                      type="button"
+                      className="text-[11px] font-black uppercase text-emerald-800 underline decoration-2 underline-offset-2"
+                      onClick={() =>
+                        setLocation(`/dashboard/logo-generation/variations?c=${chosen}${bizId ? `&b=${bizId}` : ""}`)
+                      }
+                    >
+                      See variations of this logo
+                    </button>
                   )}
                 </div>
 
