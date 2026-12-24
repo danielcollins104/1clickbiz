@@ -415,3 +415,44 @@ input[type="range"] {
     transparent 3px 14px
   );
 }
+
+/* Business plan packet: keep colored headers readable on screen and in print/PDF. */
+.plan-packet .plan-section,
+.plan-packet .plan-section * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media print {
+  .plan-packet {
+    color: #131313;
+    background: #fff;
+  }
+
+  .plan-packet-actions,
+  .plan-packet .plan-helper,
+  .plan-packet .plan-edit-ui,
+  .plan-packet .plan-override {
+    display: none !important;
+  }
+
+  .plan-packet .plan-section {
+    break-inside: avoid;
+    box-shadow: none;
+    background: #fff;
+  }
+
+  .plan-packet .plan-section header,
+  .plan-packet .chip,
+  .plan-packet table thead,
+  .plan-packet table tr,
+  .plan-packet .plan-timeline article,
+  .plan-packet .plan-timeline span {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .plan-packet .plan-timeline li {
+    break-inside: avoid;
+  }
+}
