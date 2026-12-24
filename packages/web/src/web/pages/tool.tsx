@@ -27,7 +27,7 @@ const TOOL_USER_TIPS: Record<string, { whatItDoes: string; howToUse: string }> =
   },
   "business-plan": {
     whatItDoes: "Builds your executive summary, pricing tiers, cost structure, break-even target, and 3-month launch roadmap.",
-    howToUse: "Read through your pricing and 90-day milestones. Want higher prices or a different revenue model? Type it in the 'Change it' box below.",
+    howToUse: "This builds a complete business plan you can hand to a bank or the Small Business Administration when you apply for a loan. Read through your pricing and 90-day milestones. Want higher prices or a different revenue model? Type it in the 'Change it' box below.",
   },
   "brand-generator": {
     whatItDoes: "Defines your mission statement, positioning, voice rules, and 30-second elevator pitch.",
