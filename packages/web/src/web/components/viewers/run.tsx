@@ -97,6 +97,16 @@ type Fund = {
   verifiedLink: boolean;
 };
 
+/** Query and Google URL for a funding option that has no official page URL. */
+function fundingProviderSearch(provider: string | undefined, name: string | undefined) {
+  const query =
+    [provider, name]
+      .map((part) => (part ?? "").trim())
+      .filter(Boolean)
+      .join(" ") || "small business funding";
+  return { query, href: `https://www.google.com/search?q=${encodeURIComponent(query)}` };
+}
+
 export function FundingViewer({ content: c }: ViewerProps) {
   const results = (c.results ?? []) as Fund[];
   const sources = (c.sources ?? []) as { url: string; title: string }[];
@@ -220,38 +230,50 @@ export function FundingViewer({ content: c }: ViewerProps) {
         <div className="card bg-paper p-6 font-bold">The search didn't turn up anything usable. Regenerate with a broader location or a different angle.</div>
       )}
       <div className="grid gap-6 lg:grid-cols-2">
-        {shown.map((r, i) => (
-          <article key={i} className="card flex flex-col bg-paper">
-            <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink px-5 py-3">
-              <span className="chip bg-sun">{r.type}</span>
-              <span className="text-sm font-extrabold uppercase" aria-label={`Fit ${r.fit} of 5`}>
-                Fit {"■".repeat(Math.max(0, Math.min(5, Math.round(r.fit))))}<span className="opacity-25">{"■".repeat(5 - Math.max(0, Math.min(5, Math.round(r.fit))))}</span>
-              </span>
-            </div>
-            <div className="flex flex-1 flex-col gap-3 p-5">
-              <div>
-                <h3 className="display text-xl leading-tight">{r.name}</h3>
-                <p className="text-sm font-bold">{r.provider}</p>
+        {shown.map((r, i) => {
+          const search = r.url ? null : fundingProviderSearch(r.provider, r.name);
+          return (
+            <article key={i} className="card flex flex-col bg-paper">
+              <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink px-5 py-3">
+                <span className="chip bg-sun">{r.type}</span>
+                <span className="text-sm font-extrabold uppercase" aria-label={`Fit ${r.fit} of 5`}>
+                  Fit {"■".repeat(Math.max(0, Math.min(5, Math.round(r.fit))))}<span className="opacity-25">{"■".repeat(5 - Math.max(0, Math.min(5, Math.round(r.fit))))}</span>
+                </span>
               </div>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="font-extrabold uppercase">Amount</dt><dd className="font-semibold">{r.amount}</dd></div>
-                <div><dt className="font-extrabold uppercase">Deadline</dt><dd className="font-semibold">{r.deadline}</dd></div>
-                <div className="col-span-2"><dt className="font-extrabold uppercase">Eligibility</dt><dd className="font-semibold">{r.eligibility}</dd></div>
-              </dl>
-              <p className="text-sm font-semibold"><b className="font-extrabold uppercase">Why it fits · </b>{r.why}</p>
-              <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
-                {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer noopener" className="btn btn-sm">
-                    Official page <ArrowUpRight className="h-4 w-4" strokeWidth={3} />
-                  </a>
-                ) : (
-                  <span className="chip bg-cream">No link found. Search the provider's name</span>
-                )}
-                {r.url && !r.verifiedLink && <span className="text-xs font-bold uppercase text-muted">Link not in search sources. Double-check it</span>}
+              <div className="flex flex-1 flex-col gap-3 p-5">
+                <div>
+                  <h3 className="display text-xl leading-tight">{r.name}</h3>
+                  <p className="text-sm font-bold">{r.provider}</p>
+                </div>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div><dt className="font-extrabold uppercase">Amount</dt><dd className="font-semibold">{r.amount}</dd></div>
+                  <div><dt className="font-extrabold uppercase">Deadline</dt><dd className="font-semibold">{r.deadline}</dd></div>
+                  <div className="col-span-2"><dt className="font-extrabold uppercase">Eligibility</dt><dd className="font-semibold">{r.eligibility}</dd></div>
+                </dl>
+                <p className="text-sm font-semibold"><b className="font-extrabold uppercase">Why it fits · </b>{r.why}</p>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
+                  {r.url ? (
+                    <a href={r.url} target="_blank" rel="noreferrer noopener" className="btn btn-sm">
+                      Official page <ArrowUpRight className="h-4 w-4" strokeWidth={3} />
+                    </a>
+                  ) : search ? (
+                    <a
+                      href={search.href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="chip cursor-pointer bg-cream no-underline hover:bg-sun"
+                      aria-label={`Search the web for ${search.query}`}
+                    >
+                      <Search className="h-3.5 w-3.5" strokeWidth={3} />
+                      No link found. Search the provider's name
+                    </a>
+                  ) : null}
+                  {r.url && !r.verifiedLink && <span className="text-xs font-bold uppercase text-muted">Link not in search sources. Double-check it</span>}
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
       {sources.length > 0 && (
         <Section title="Sources" kicker={`${sources.length} pages`}>
