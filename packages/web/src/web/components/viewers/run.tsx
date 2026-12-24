@@ -1,6 +1,6 @@
 import { useMemo, useRef, useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowUpRight, BookOpen, Check, Cpu, Loader2, Plus, Send, Trash2, Search, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, Cpu, Loader2, Plus, Quote, Send, Trash2, Search, ExternalLink, Sparkles } from "lucide-react";
 import { GeminiChatbot, synthesizeVanguardExecutiveReply } from "../GeminiChatbot";
 import { useNotebook } from "../../context/NotebookContext";
 import { AUTO_TASKS } from "../../../api/catalog";
@@ -96,6 +96,31 @@ type Fund = {
   why: string;
   verifiedLink: boolean;
 };
+
+/** Published grant and loan stories. Quotes were checked against the linked sources. */
+const FUNDING_STORIES = [
+  {
+    quote: "We are grateful that we were awarded the grant and are confident it will get us through this difficult time.",
+    name: "Melissa Carunchia",
+    detail: "Co-owner, Tygart Valley Cinemas · Shuttered Venue Operators Grant",
+    source: "SBA newsroom",
+    href: "https://www.sba.gov/sba-newsroom/2021/08/27/sba-opens-supplemental-grant-applications-shuttered-venue-operators-grant-awardees/",
+  },
+  {
+    quote: "Thanks to the PPP, Margarita's has found a silver lining and decided to expand its business to compete against big chains",
+    name: "Tim Kuehn",
+    detail: "Owner, Margarita's Famous Mexican Food and Cantina · Paycheck Protection Program loan",
+    source: "SBA Office of Advocacy",
+    href: "https://advocacy.sba.gov/2020/09/08/a-silver-lining-in-unprecedented-times/",
+  },
+  {
+    quote: "When I was awarded the Amber Grant, not only was it a huge financial benefit, but it truly gave me the encouragement I needed to know that I was not crazy for starting this business.",
+    name: "Valorie Nash",
+    detail: "Kavalena Clothing · Amber Grant",
+    source: "WomensNet Amber Grant interview",
+    href: "https://ambergrantsforwomen.com/interview-with-january-2012-amber-grant-winner/",
+  },
+] as const;
 
 /** Query and Google URL for a funding option that has no official page URL. */
 function fundingProviderSearch(provider: string | undefined, name: string | undefined) {
@@ -284,6 +309,24 @@ export function FundingViewer({ content: c }: ViewerProps) {
           </ol>
         </Section>
       )}
+      <Section title="People who got funded" kicker="Published stories">
+        <p className="mb-4 text-sm font-semibold">
+          These are real public quotes from founders who received grants or loans. They are not 1 Click Business customer results.
+        </p>
+        <div className="grid gap-4 md:grid-cols-3">
+          {FUNDING_STORIES.map((story) => (
+            <figure key={story.href} className="b3 flex flex-col gap-3 bg-cream p-4">
+              <Quote className="h-5 w-5" strokeWidth={3} aria-hidden />
+              <blockquote className="text-sm font-semibold leading-relaxed">“{story.quote}”</blockquote>
+              <figcaption className="mt-auto space-y-1">
+                <p className="font-extrabold">{story.name}</p>
+                <p className="text-xs font-bold uppercase text-muted">{story.detail}</p>
+                <p className="text-sm"><ExtLink href={story.href}>{story.source}</ExtLink></p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </Section>
     </div>
   );
 }
