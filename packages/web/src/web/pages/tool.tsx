@@ -33,7 +33,6 @@ const KEEP_GOING_BY_SLUG: Record<string, string> = {
   "ai-advisor": "Keep going — ask one more question, then take the next step.",
   "cold-outreach": "Keep going — a clear pitch is ready. Send it and keep moving.",
   "competitor-radar": "Keep going — you can see the gap. Use it on the next step.",
-  "seo-engine": "Keep going — the keywords are mapped. Put this business to work.",
 };
 
 const KEEP_GOING_FALLBACK = "Keep going — the next step is right in front of you.";
