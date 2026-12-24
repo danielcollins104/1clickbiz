@@ -18,6 +18,9 @@ import {
   generateWithSearchGrounding,
   generateWithMapsGrounding,
 } from "./services/gemini";
+import { genImage } from "./agent/generators";
+import { signedUrl } from "./lib/s3";
+import type { Intake } from "./database/schema";
 
 export const router = {
   admin,
@@ -147,6 +150,49 @@ app.post("/api/gemini/search-grounding", async (c) => {
     return c.json(
       { error: err instanceof Error ? err.message : "Failed to run search grounding" },
       500
+    );
+  }
+});
+
+// Adjust one chosen logo with a text prompt, using the existing image model when hosted.
+app.post("/api/logo/tweak", async (c) => {
+  try {
+    if (!process.env.AI_GATEWAY_API_KEY || !process.env.S3_BUCKET) {
+      return c.json({ error: "Hosted logo image generation is not configured." }, 503);
+    }
+    const body = await c.req.json();
+    const businessName = String(body.businessName || "Brand");
+    const adjustment = String(body.adjustment || "").trim();
+    if (!adjustment) return c.json({ error: "Describe the change to make." }, 400);
+    const promptUsed = String(body.promptUsed || body.styleLabel || "brand logo");
+    const palette = body.palette || {};
+    const slug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "brand";
+    const img = await genImage(
+      [
+        `Revise this existing logo for "${businessName}".`,
+        `Keep the same brand identity.`,
+        `Original direction: ${promptUsed}.`,
+        `Requested change: ${adjustment}.`,
+        `Style: ${body.styleLabel || "logo"}.`,
+        `Colors: ${palette.primary || ""}, ${palette.secondary || ""}, ${palette.accent || ""}.`,
+        "Square brand mark, clean background.",
+      ].join(" "),
+      {
+        businessId: 0,
+        slug,
+        name: businessName,
+        intake: {} as Intake,
+        assets: {},
+      },
+      "logo-tweak",
+    );
+    const imageUrl = await signedUrl(img.key);
+    return c.json({ key: img.key, imageUrl });
+  } catch (err) {
+    console.error("[logo-tweak-error]", err);
+    return c.json(
+      { error: err instanceof Error ? err.message : "Failed to adjust that logo" },
+      500,
     );
   }
 });

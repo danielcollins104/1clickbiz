@@ -139,6 +139,36 @@ export const LOGO_STYLE_DIRECTIONS: {
   },
 ];
 
+function taglineFromSvg(svgCode: string): string | undefined {
+  const texts = [...svgCode.matchAll(/<text\b[^>]*>([^<]*)<\/text>/gi)].map((m) => m[1]?.trim()).filter(Boolean);
+  return texts.length >= 2 ? texts[texts.length - 1] : undefined;
+}
+
+function styleForAdjustment(adjustment: string, current: LogoStyleId): LogoStyleId {
+  const text = adjustment.toLowerCase();
+  if (/simple|simpler|minimal|clean mark|less detail/.test(text)) return "negative-space";
+  if (/leaf|plant|eco|coffee|bakery|home|house|fitness|bolt|lightning|rocket/.test(text)) return "kinetic-motif";
+  return current;
+}
+
+function applyAdjustmentMarks(svgCode: string, adjustment: string, palette: LogoPalette): string {
+  const text = adjustment.toLowerCase();
+  let next = svgCode;
+  if (/leaf|plant|eco|organic/.test(text) && !next.includes("tweak-leaf")) {
+    next = next.replace(
+      "</svg>",
+      `<g class="tweak-leaf" transform="translate(292,78)">
+        <path d="M0 28 C18 28 30 12 28 0 C12 2 0 14 0 28 Z" fill="${palette.accent}" stroke="${palette.secondary}" stroke-width="3"/>
+        <path d="M6 24 C14 16 18 10 20 4" fill="none" stroke="${palette.secondary}" stroke-width="2.5" stroke-linecap="round"/>
+      </g></svg>`,
+    );
+  }
+  if (/warm/.test(text)) {
+    next = next.replace(palette.primary, "#E07A3D");
+  }
+  return next;
+}
+
 function escapeXml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -364,6 +394,122 @@ Requirements:
     console.warn("Gemini SVG synthesis fallback:", err);
   }
   return null;
+}
+
+type LogoTweakOpts = {
+  concept: GeneratedLogoConcept;
+  businessName: string;
+  tagline?: string;
+  adjustment: string;
+  palette: LogoPalette;
+  renderMode?: LogoRenderMode;
+  geminiApiKey?: string;
+};
+
+/** Client call: try the hosted image path, then fall back to the in-browser logo engine. */
+export async function requestLogoTweak(opts: LogoTweakOpts): Promise<GeneratedLogoConcept> {
+  try {
+    const res = await fetch("/api/logo/tweak", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        businessName: opts.businessName,
+        tagline: opts.tagline,
+        adjustment: opts.adjustment,
+        promptUsed: opts.concept.promptUsed,
+        styleLabel: opts.concept.styleLabel,
+        styleId: opts.concept.styleId,
+        palette: opts.palette,
+        renderMode: opts.renderMode,
+        activeMode: opts.concept.activeMode,
+      }),
+    });
+    const type = res.headers.get("content-type") || "";
+    if (res.ok && type.includes("application/json")) {
+      const data = (await res.json()) as { imageUrl?: string; key?: string; svgCode?: string };
+      if (data.imageUrl || data.svgCode) {
+        const svgCode = data.svgCode || opts.concept.svgCode;
+        const svgDataUrl = data.svgCode
+          ? `data:image/svg+xml;utf8,${encodeURIComponent(data.svgCode)}`
+          : opts.concept.svgDataUrl;
+        const imageUrl = data.imageUrl || svgDataUrl;
+        return {
+          ...opts.concept,
+          id: `${opts.concept.id}-tweak-hosted`,
+          promptUsed: `${opts.concept.promptUsed}. Adjust this same logo: ${opts.adjustment.trim()}`,
+          rationale: `Adjusted from your prompt: ${opts.adjustment.trim()}`,
+          svgCode,
+          svgDataUrl,
+          diffusionUrl: data.imageUrl || opts.concept.diffusionUrl,
+          image: { key: data.key || opts.concept.image.key, url: imageUrl },
+        };
+      }
+    }
+  } catch {
+    // Hosted image API is optional; the in-browser engine still adjusts the chosen logo.
+  }
+  return tweakLogoConcept(opts);
+}
+
+/** Rebuild one chosen logo from a text adjustment, keeping the other concepts untouched. */
+export async function tweakLogoConcept(opts: LogoTweakOpts): Promise<GeneratedLogoConcept> {
+  const adjustment = opts.adjustment.trim();
+  const prior = opts.concept.promptUsed?.trim() || opts.concept.styleLabel;
+  const combinedPrompt = `${prior}. Adjust this same logo: ${adjustment}`;
+  const seed = Math.floor(Math.random() * 90000) + 10000;
+  const keptTagline = taglineFromSvg(opts.concept.svgCode) || opts.tagline;
+  const styleId = styleForAdjustment(adjustment, opts.concept.styleId);
+
+  let svgCode = buildCuttingEdgeVectorSvg({
+    businessName: opts.businessName,
+    tagline: keptTagline,
+    prompt: combinedPrompt,
+    styleId,
+    palette: opts.palette,
+    seed,
+  });
+
+  if (opts.geminiApiKey) {
+    const aiSvg = await generateGeminiSvgLogo({
+      apiKey: opts.geminiApiKey,
+      businessName: opts.businessName,
+      tagline: opts.tagline,
+      prompt: combinedPrompt,
+      styleLabel: opts.concept.styleLabel,
+      palette: opts.palette,
+    });
+    if (aiSvg) svgCode = aiSvg;
+  }
+
+  svgCode = applyAdjustmentMarks(svgCode, adjustment, opts.palette);
+
+  const svgDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svgCode)}`;
+  const diffusionUrl = buildDiffusionLogoUrl({
+    businessName: opts.businessName,
+    prompt: combinedPrompt,
+    styleLabel: opts.concept.styleLabel,
+    palette: opts.palette,
+    seed,
+  });
+
+  const preferDiffusion =
+    opts.concept.activeMode === "diffusion" || opts.renderMode === "diffusion-ai";
+
+  return {
+    ...opts.concept,
+    id: `${opts.concept.id}-tweak-${seed}`,
+    promptUsed: combinedPrompt,
+    rationale: `Adjusted from your prompt: ${adjustment}`,
+    svgCode,
+    svgDataUrl,
+    diffusionUrl,
+    activeMode: preferDiffusion ? "diffusion" : "vector",
+    engineBadge: preferDiffusion ? "GenAI Diffusion Render" : "GenAI Neural Vector SVG",
+    image: {
+      key: `genai-logo-tweak-${seed}`,
+      url: preferDiffusion ? diffusionUrl : svgDataUrl,
+    },
+  };
 }
 
 export async function generateCuttingEdgeLogoSuite(opts: {
