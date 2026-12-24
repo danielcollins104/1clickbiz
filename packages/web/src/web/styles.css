@@ -430,7 +430,9 @@ input[type="range"] {
   }
 
   .plan-packet-actions,
-  .plan-packet .plan-helper {
+  .plan-packet .plan-helper,
+  .plan-packet .plan-edit-ui,
+  .plan-packet .plan-override {
     display: none !important;
   }
 

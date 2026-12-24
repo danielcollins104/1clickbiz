@@ -550,6 +550,44 @@ export function saveLocalIdeaWizardCards(
   saveLocalBusinesses(list);
 }
 
+const PLAN_EDITS_KEY = (businessId: number) => `1cb_plan_edits_${businessId}`;
+
+export function loadLocalBusinessPlan(businessId: number): Record<string, any> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(PLAN_EDITS_KEY(businessId));
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, any>;
+      if (parsed && typeof parsed === "object") return parsed;
+    }
+  } catch {
+    // Ignore a corrupt local plan and fall through to the business record.
+  }
+  const list = getLocalBusinesses();
+  const b = list.find((x) => x.id === businessId) || list[0];
+  const content = b?.assets?.["business-plan"]?.content;
+  return content && content._userEdited ? content : null;
+}
+
+export function saveLocalBusinessPlan(businessId: number, content: Record<string, any>) {
+  if (typeof window === "undefined") return;
+  const payload = { ...content, _userEdited: true, _editedAt: new Date().toISOString() };
+  localStorage.setItem(PLAN_EDITS_KEY(businessId), JSON.stringify(payload));
+  const list = getLocalBusinesses();
+  const b = list.find((x) => x.id === businessId) || list[0];
+  if (!b) return;
+  b.assets["business-plan"] = {
+    tool: "business-plan",
+    status: "done",
+    error: null,
+    version: (b.assets["business-plan"]?.version ?? 1) + 1,
+    updatedAt: new Date().toISOString(),
+    content: payload,
+  };
+  b.updatedAt = new Date().toISOString();
+  saveLocalBusinesses(list);
+}
+
 export function saveLocalLogoConcepts(
   businessId: number,
   concepts: GeneratedLogoConcept[],

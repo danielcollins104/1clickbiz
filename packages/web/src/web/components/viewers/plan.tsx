@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { Check, ExternalLink, Lightbulb, Loader2, RefreshCw, Rocket, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ExternalLink, Lightbulb, Loader2, Lock, Pencil, RefreshCw, Rocket, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChooseButton, CopyButton, Level, List, Section, type ViewerProps } from "./common";
+import { ChooseButton, CopyButton, Level, List, Section, type C, type ViewerProps } from "./common";
 import {
   buildThreeProvenIdeas,
+  loadLocalBusinessPlan,
+  saveLocalBusinessPlan,
   saveLocalIdeaWizardCards,
   type ProvenBusinessIdea,
 } from "../../queries/business";
@@ -760,7 +762,8 @@ const PLAN_EXPLAINERS = {
   "Startup costs": "The money you need to spend to launch and get the business running.",
   "12-month projection": "A month-by-month estimate of sales and costs for the first year. It is a forecast, not a guarantee.",
   Milestones: "The main goals you aim to hit, and when you plan to hit them.",
-  Risks: "What could go wrong, and how you plan to reduce or handle each risk.",
+  Risks: "What could go wrong while you launch or run the business.",
+  Solutions: "The matching response for each risk, so a lender can see how you would handle it.",
 } as const;
 
 type PlanSectionTitle = keyof typeof PLAN_EXPLAINERS;
@@ -772,12 +775,14 @@ function PlanSection({
   children,
   tone = "sun",
   index,
+  actions,
 }: {
   title: PlanSectionTitle;
   kicker?: string;
   children: React.ReactNode;
   tone?: PlanTone;
   index?: number;
+  actions?: React.ReactNode;
 }) {
   const explainer = PLAN_EXPLAINERS[title];
   return (
@@ -792,9 +797,12 @@ function PlanSection({
             )}
             <h3 className="display text-xl text-ink">{title}</h3>
           </div>
-          {kicker && (
-            <span className="chip shrink-0 bg-paper text-ink">{kicker}</span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {kicker && (
+              <span className="chip shrink-0 bg-paper text-ink">{kicker}</span>
+            )}
+            {actions}
+          </div>
         </div>
         <aside className="plan-helper mt-2 border-2 border-dashed border-ink bg-paper px-3 py-2">
           <p className="text-[10px] font-black uppercase tracking-wider text-ink">
@@ -806,6 +814,54 @@ function PlanSection({
       <div className="bg-paper p-5 text-ink">{children}</div>
     </section>
   );
+}
+
+function PlanEditButtons({
+  editing,
+  locked,
+  onEdit,
+  onSave,
+  onCancel,
+}: {
+  editing: boolean;
+  locked?: boolean;
+  onEdit: () => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  if (locked) {
+    return (
+      <span className="plan-edit-ui chip bg-paper text-ink">
+        <Lock className="h-3.5 w-3.5" strokeWidth={3} /> Locked
+      </span>
+    );
+  }
+  if (editing) {
+    return (
+      <div className="plan-edit-ui flex flex-wrap gap-2">
+        <button type="button" className="btn btn-sm btn-yellow !min-h-9 !px-3 !py-1 text-xs" onClick={onSave}>
+          Save
+        </button>
+        <button type="button" className="btn btn-sm btn-quiet !min-h-9 !px-3 !py-1 text-xs" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    );
+  }
+  return (
+    <button type="button" className="plan-edit-ui btn btn-sm btn-quiet !min-h-9 !px-3 !py-1 text-xs" onClick={onEdit}>
+      <Pencil className="h-3.5 w-3.5" strokeWidth={3} /> Edit
+    </button>
+  );
+}
+
+function parsePlanNumber(raw: string, fallback = 0) {
+  const n = Number(String(raw).replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function clonePlan(source: C): C {
+  return JSON.parse(JSON.stringify(source ?? {})) as C;
 }
 
 function PlanMilestoneTimeline({
@@ -845,7 +901,22 @@ function PlanMilestoneTimeline({
   );
 }
 
-export function PlanViewer({ content: c, bizName }: ViewerProps) {
+export function PlanViewer({ content, bizId, bizName }: ViewerProps) {
+  const qc = useQueryClient();
+  const [plan, setPlan] = useState<C>(() => clonePlan(loadLocalBusinessPlan(bizId) ?? content));
+  const [editing, setEditing] = useState<PlanSectionTitle | null>(null);
+  const [draft, setDraft] = useState<C>(() => clonePlan(plan));
+  const [forceOverride, setForceOverride] = useState(false);
+
+  useEffect(() => {
+    const saved = loadLocalBusinessPlan(bizId);
+    const next = clonePlan(saved ?? content);
+    setPlan(next);
+    setDraft(clonePlan(next));
+    setEditing(null);
+  }, [bizId, content]);
+
+  const c = editing ? draft : plan;
   const cur = /^[A-Z]{3}$/.test(c.currency ?? "") ? c.currency : "USD";
   const fmt = (n: number) => {
     try {
@@ -856,29 +927,73 @@ export function PlanViewer({ content: c, bizName }: ViewerProps) {
   };
   const projection = (c.projection ?? []) as { month: number; revenue: number; costs: number }[];
   const costs = (c.startupCosts ?? []) as { item: string; cost: number }[];
+  const pricing = (c.pricing ?? []) as { item: string; price: string; note: string }[];
+  const competitors = (c.competitors ?? []) as { name: string; note: string }[];
+  const milestones = (c.milestones ?? []) as { when?: string; month?: string; goal: string }[];
+  const risks = (c.risks ?? []) as { risk: string; mitigation: string }[];
   const totalCost = costs.reduce((s, x) => s + (x.cost || 0), 0);
   const totRev = projection.reduce((s, x) => s + x.revenue, 0);
   const totCost = projection.reduce((s, x) => s + x.costs, 0);
   const max = Math.max(1, ...projection.flatMap((p) => [p.revenue, p.costs]));
   let running = 0;
   const breakEven = projection.find((p) => (running += p.revenue - p.costs) >= 0 && p.revenue > p.costs)?.month;
+  const numbersUnlocked = forceOverride;
+
+  const startEdit = (section: PlanSectionTitle) => {
+    setDraft(clonePlan(plan));
+    setEditing(section);
+  };
+  const cancelEdit = () => {
+    setDraft(clonePlan(plan));
+    setEditing(null);
+  };
+  const saveEdit = () => {
+    const next = clonePlan(draft);
+    if (!forceOverride) {
+      next.pricing = ((plan.pricing ?? []) as { item: string; price: string; note: string }[]).map((item, i) => ({
+        ...(((next.pricing ?? []) as { item: string; price: string; note: string }[])[i] ?? item),
+        price: item.price,
+      }));
+      next.startupCosts = ((plan.startupCosts ?? []) as { item: string; cost: number }[]).map((item, i) => ({
+        ...(((next.startupCosts ?? []) as { item: string; cost: number }[])[i] ?? item),
+        cost: item.cost,
+      }));
+      next.projection = clonePlan({ projection: plan.projection }).projection;
+    }
+    setPlan(next);
+    saveLocalBusinessPlan(bizId, next);
+    qc.invalidateQueries({ queryKey: orpc.businesses.key() });
+    setEditing(null);
+  };
+  const patchDraft = (partial: C) => setDraft((prev) => ({ ...prev, ...partial }));
 
   const asText = [
     `${bizName} — Business plan`,
-    `\nExecutive summary\n${c.executiveSummary}`,
-    `\nProblem\n${c.problem}`,
-    `\nSolution\n${c.solution}`,
-    `\nTarget market\n${c.targetMarket}`,
-    `\nCompetitive advantage\n${c.advantage}`,
-    `\nCompetitors\n${(c.competitors ?? []).map((x: { name: string; note: string }) => `- ${x.name}: ${x.note}`).join("\n")}`,
-    `\nPricing\n${(c.pricing ?? []).map((x: { item: string; price: string; note: string }) => `- ${x.item}: ${x.price} (${x.note})`).join("\n")}`,
-    `\nMarketing\n${(c.marketing ?? []).map((x: string) => `- ${x}`).join("\n")}`,
-    `\nOperations\n${(c.operations ?? []).map((x: string) => `- ${x}`).join("\n")}`,
-    `\nStartup costs\n${costs.map((x) => `- ${x.item}: ${fmt(x.cost)}`).join("\n")}\nTotal: ${fmt(totalCost)}`,
-    `\n12-month projection (estimate)\n${projection.map((p) => `Month ${p.month}: revenue ${fmt(p.revenue)}, costs ${fmt(p.costs)}`).join("\n")}`,
-    `\nMilestones\n${(c.milestones ?? []).map((x: { when: string; goal: string }) => `- ${x.when}: ${x.goal}`).join("\n")}`,
-    `\nRisks\n${(c.risks ?? []).map((x: { risk: string; mitigation: string }) => `- ${x.risk} → ${x.mitigation}`).join("\n")}`,
+    `\nExecutive summary\n${plan.executiveSummary}`,
+    `\nProblem\n${plan.problem}`,
+    `\nSolution\n${plan.solution}`,
+    `\nTarget market\n${plan.targetMarket}`,
+    `\nCompetitive advantage\n${plan.advantage || plan.uniqueValue}`,
+    `\nCompetitors\n${((plan.competitors ?? []) as { name: string; note: string }[]).map((x) => `- ${x.name}: ${x.note}`).join("\n")}`,
+    `\nPricing\n${((plan.pricing ?? []) as { item: string; price: string; note: string }[]).map((x) => `- ${x.item}: ${x.price} (${x.note})`).join("\n")}`,
+    `\nMarketing\n${((plan.marketing ?? []) as string[]).map((x) => `- ${x}`).join("\n")}`,
+    `\nOperations\n${((plan.operations ?? []) as string[]).map((x) => `- ${x}`).join("\n")}`,
+    `\nStartup costs\n${((plan.startupCosts ?? []) as { item: string; cost: number }[]).map((x) => `- ${x.item}: ${fmt(x.cost)}`).join("\n")}\nTotal: ${fmt(((plan.startupCosts ?? []) as { cost: number }[]).reduce((s, x) => s + (x.cost || 0), 0))}`,
+    `\n12-month projection (estimate)\n${((plan.projection ?? []) as { month: number; revenue: number; costs: number }[]).map((p) => `Month ${p.month}: revenue ${fmt(p.revenue)}, costs ${fmt(p.costs)}, net ${fmt(p.revenue - p.costs)}`).join("\n")}`,
+    `\nMilestones\n${((plan.milestones ?? []) as { when?: string; month?: string; goal: string }[]).map((x) => `- ${x.when || x.month}: ${x.goal}`).join("\n")}`,
+    `\nRisks\n${((plan.risks ?? []) as { risk: string; mitigation: string }[]).map((x, i) => `${i + 1}. ${x.risk}`).join("\n")}`,
+    `\nSolutions\n${((plan.risks ?? []) as { risk: string; mitigation: string }[]).map((x, i) => `${i + 1}. For risk "${x.risk}": ${x.mitigation}`).join("\n")}`,
   ].join("\n");
+
+  const editActions = (section: PlanSectionTitle, locked = false) => (
+    <PlanEditButtons
+      editing={editing === section}
+      locked={locked}
+      onEdit={() => startEdit(section)}
+      onSave={saveEdit}
+      onCancel={cancelEdit}
+    />
+  );
 
   return (
     <div className="plan-packet space-y-6">
@@ -886,106 +1001,403 @@ export function PlanViewer({ content: c, bizName }: ViewerProps) {
         <CopyButton text={asText} label="Copy whole plan" />
         <button type="button" className="btn btn-sm btn-quiet" onClick={() => window.print()}>Print / save PDF</button>
       </div>
-      <PlanSection title="Executive summary" tone="sun" index={1}>
-        <p className="text-lg font-semibold leading-relaxed">{c.executiveSummary}</p>
-      </PlanSection>
-      <div className="grid gap-6 md:grid-cols-2">
-        <PlanSection title="Problem" tone="mint" index={2}><p className="font-semibold">{c.problem}</p></PlanSection>
-        <PlanSection title="Solution" tone="cream" index={3}><p className="font-semibold">{c.solution}</p></PlanSection>
-        <PlanSection title="Target market" tone="sun" index={4}><p className="font-semibold">{c.targetMarket}</p></PlanSection>
-        <PlanSection title="Your edge" tone="mint" index={5}><p className="font-semibold">{c.advantage || c.uniqueValue}</p></PlanSection>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <PlanSection title="Competitors" tone="cream" index={6}>
-          <ul className="space-y-3">
-            {(c.competitors ?? []).map((x: { name: string; note: string }, i: number) => (
-              <li key={i} className="border-l-[6px] border-ink bg-cream/70 px-3 py-2">
-                <b className="font-extrabold">{x.name}</b>
-                <p className="text-sm font-semibold">{x.note}</p>
-              </li>
-            ))}
-          </ul>
-        </PlanSection>
-        <PlanSection title="Pricing" tone="sun" index={7}>
-          <ul className="space-y-3">
-            {(c.pricing ?? []).map((x: { item: string; price: string; note: string }, i: number) => (
-              <li key={i} className="flex justify-between gap-4 border-b-[3px] border-ink pb-3 last:border-0 last:pb-0">
-                <span><b className="font-extrabold">{x.item}</b><span className="block text-sm font-semibold">{x.note}</span></span>
-                <span className="chip shrink-0 bg-sun display text-base normal-case tracking-normal">{x.price}</span>
-              </li>
-            ))}
-          </ul>
-        </PlanSection>
-        <PlanSection title="Marketing" tone="mint" index={8}><List items={c.marketing} /></PlanSection>
-        <PlanSection title="Operations" tone="cream" index={9}><List items={c.operations} /></PlanSection>
-      </div>
 
-      <PlanSection title="Startup costs" kicker={`Total ${fmt(totalCost)}`} tone="sun" index={10}>
-        <table className="w-full text-left text-sm">
-          <tbody>
-            {costs.map((x, i) => (
-              <tr key={i} className="border-b-[3px] border-ink last:border-0">
-                <td className="py-2 font-semibold">{x.item}</td>
-                <td className="py-2 text-right font-extrabold">{fmt(x.cost)}</td>
-              </tr>
-            ))}
-            <tr className="bg-sun">
-              <td className="px-2 py-2 font-extrabold uppercase">Total</td>
-              <td className="px-2 py-2 text-right font-extrabold">{fmt(totalCost)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </PlanSection>
-
-      <PlanSection title="12-month projection" kicker="Estimate" tone="mint" index={11}>
-        <div className="mb-4 flex flex-wrap gap-3 text-sm">
-          <span className="chip bg-sun">Revenue {fmt(totRev)}</span>
-          <span className="chip bg-paper">Costs {fmt(totCost)}</span>
-          <span className={`chip ${totRev - totCost >= 0 ? "bg-mint" : "bg-ink text-sun"}`}>Net {fmt(totRev - totCost)}</span>
-          {breakEven && <span className="chip bg-cream">First profitable month: {breakEven}</span>}
+      <div className="plan-override b3 hard bg-cream p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-ink">Financial numbers</p>
+            <p className="mt-1 text-sm font-semibold text-ink">
+              Revenue, costs, startup cost amounts, projection figures, and prices stay locked so generated estimates are not changed by accident.
+            </p>
+            <p className="mt-1 text-xs font-semibold text-ink">
+              Force override lets you replace a generated estimate with your own number. Wording edits, including milestones, do not need this.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={`btn btn-sm shrink-0 ${forceOverride ? "btn-yellow" : "btn-quiet"}`}
+            aria-pressed={forceOverride}
+            onClick={() => {
+              setForceOverride((on) => {
+                const next = !on;
+                if (!next && editing === "12-month projection") {
+                  setDraft(clonePlan(plan));
+                  setEditing(null);
+                }
+                return next;
+              });
+            }}
+          >
+            {forceOverride ? "Force override on" : "Force override"}
+          </button>
         </div>
-        <figure className="flex h-44 items-end gap-1.5 border-b-[3px] border-ink" aria-label="Monthly revenue (yellow) and costs (white) chart">
-          {projection.map((p) => (
-            <div key={p.month} className="flex h-full flex-1 items-end gap-0.5" title={`Month ${p.month}: ${fmt(p.revenue)} / ${fmt(p.costs)}`}>
-              <div className="flex-1 border-[3px] border-b-0 border-ink bg-sun" style={{ height: `${(p.revenue / max) * 100}%` }} />
-              <div className="flex-1 border-[3px] border-b-0 border-ink bg-paper" style={{ height: `${(p.costs / max) * 100}%` }} />
+        {forceOverride && (
+          <p className="mt-3 border-[3px] border-ink bg-sun px-3 py-2 text-sm font-extrabold text-ink">
+            Force override is on. Saving a financial figure replaces the generated estimate with your own number.
+          </p>
+        )}
+        <p className="mt-2 text-xs font-bold text-ink">
+          Saved wording and overridden numbers stay in this browser. They are not stored on a server yet.
+        </p>
+      </div>
+
+      <PlanSection title="Executive summary" tone="sun" index={1} actions={editActions("Executive summary")}>
+        {editing === "Executive summary" ? (
+          <textarea className="input min-h-32 resize-y text-base font-semibold" value={draft.executiveSummary ?? ""} onChange={(e) => patchDraft({ executiveSummary: e.target.value })} />
+        ) : (
+          <p className="text-lg font-semibold leading-relaxed">{c.executiveSummary}</p>
+        )}
+      </PlanSection>
+      <div className="grid gap-6 md:grid-cols-2">
+        <PlanSection title="Problem" tone="mint" index={2} actions={editActions("Problem")}>
+          {editing === "Problem" ? (
+            <textarea className="input min-h-28 resize-y font-semibold" value={draft.problem ?? ""} onChange={(e) => patchDraft({ problem: e.target.value })} />
+          ) : (
+            <p className="font-semibold">{c.problem}</p>
+          )}
+        </PlanSection>
+        <PlanSection title="Solution" tone="cream" index={3} actions={editActions("Solution")}>
+          {editing === "Solution" ? (
+            <textarea className="input min-h-28 resize-y font-semibold" value={draft.solution ?? ""} onChange={(e) => patchDraft({ solution: e.target.value })} />
+          ) : (
+            <p className="font-semibold">{c.solution}</p>
+          )}
+        </PlanSection>
+        <PlanSection title="Target market" tone="sun" index={4} actions={editActions("Target market")}>
+          {editing === "Target market" ? (
+            <textarea className="input min-h-28 resize-y font-semibold" value={draft.targetMarket ?? ""} onChange={(e) => patchDraft({ targetMarket: e.target.value })} />
+          ) : (
+            <p className="font-semibold">{c.targetMarket}</p>
+          )}
+        </PlanSection>
+        <PlanSection title="Your edge" tone="mint" index={5} actions={editActions("Your edge")}>
+          {editing === "Your edge" ? (
+            <textarea className="input min-h-28 resize-y font-semibold" value={draft.advantage || draft.uniqueValue || ""} onChange={(e) => patchDraft({ advantage: e.target.value })} />
+          ) : (
+            <p className="font-semibold">{c.advantage || c.uniqueValue}</p>
+          )}
+        </PlanSection>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <PlanSection title="Competitors" tone="cream" index={6} actions={editActions("Competitors")}>
+          {editing === "Competitors" ? (
+            <div className="space-y-3">
+              {((draft.competitors ?? []) as { name: string; note: string }[]).map((x, i) => (
+                <div key={i} className="space-y-2 border-[3px] border-ink bg-cream/70 p-3">
+                  <input className="input font-extrabold" value={x.name} onChange={(e) => {
+                    const next = clonePlan(draft);
+                    next.competitors[i].name = e.target.value;
+                    setDraft(next);
+                  }} />
+                  <textarea className="input min-h-20 resize-y text-sm font-semibold" value={x.note} onChange={(e) => {
+                    const next = clonePlan(draft);
+                    next.competitors[i].note = e.target.value;
+                    setDraft(next);
+                  }} />
+                </div>
+              ))}
             </div>
-          ))}
-        </figure>
-        <div className="mt-1 flex gap-1.5 text-center text-[10px] font-extrabold">
-          {projection.map((p) => <span key={p.month} className="flex-1">M{p.month}</span>)}
-        </div>
-        <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-right text-sm">
-            <thead>
-              <tr className="border-b-[3px] border-ink bg-cream">
-                <th className="px-1 py-2 text-left font-extrabold uppercase">Month</th>
-                {projection.map((p) => <th key={p.month} className="px-1 py-2 font-extrabold">{p.month}</th>)}
+          ) : (
+            <ul className="space-y-3">
+              {competitors.map((x, i) => (
+                <li key={i} className="border-l-[6px] border-ink bg-cream/70 px-3 py-2">
+                  <b className="font-extrabold">{x.name}</b>
+                  <p className="text-sm font-semibold">{x.note}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </PlanSection>
+        <PlanSection title="Pricing" tone="sun" index={7} actions={editActions("Pricing")}>
+          {editing === "Pricing" ? (
+            <div className="space-y-3">
+              {((draft.pricing ?? []) as { item: string; price: string; note: string }[]).map((x, i) => (
+                <div key={i} className="space-y-2 border-b-[3px] border-ink pb-3 last:border-0">
+                  <input className="input font-extrabold" value={x.item} onChange={(e) => {
+                    const next = clonePlan(draft);
+                    next.pricing[i].item = e.target.value;
+                    setDraft(next);
+                  }} />
+                  <textarea className="input min-h-16 resize-y text-sm font-semibold" value={x.note} onChange={(e) => {
+                    const next = clonePlan(draft);
+                    next.pricing[i].note = e.target.value;
+                    setDraft(next);
+                  }} />
+                  <label className="block text-xs font-black uppercase">
+                    Price {numbersUnlocked ? "(force override)" : "(locked)"}
+                    <input
+                      className="input mt-1 font-extrabold"
+                      value={x.price}
+                      disabled={!numbersUnlocked}
+                      onChange={(e) => {
+                        if (!numbersUnlocked) return;
+                        const next = clonePlan(draft);
+                        next.pricing[i].price = e.target.value;
+                        setDraft(next);
+                      }}
+                    />
+                  </label>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {pricing.map((x, i) => (
+                <li key={i} className="flex justify-between gap-4 border-b-[3px] border-ink pb-3 last:border-0 last:pb-0">
+                  <span><b className="font-extrabold">{x.item}</b><span className="block text-sm font-semibold">{x.note}</span></span>
+                  <span className="chip shrink-0 bg-sun display text-base normal-case tracking-normal">{x.price}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </PlanSection>
+        <PlanSection title="Marketing" tone="mint" index={8} actions={editActions("Marketing")}>
+          {editing === "Marketing" ? (
+            <div className="space-y-2">
+              {((draft.marketing ?? []) as string[]).map((item, i) => (
+                <textarea key={i} className="input min-h-16 resize-y font-semibold" value={item} onChange={(e) => {
+                  const next = clonePlan(draft);
+                  next.marketing[i] = e.target.value;
+                  setDraft(next);
+                }} />
+              ))}
+            </div>
+          ) : (
+            <List items={c.marketing} />
+          )}
+        </PlanSection>
+        <PlanSection title="Operations" tone="cream" index={9} actions={editActions("Operations")}>
+          {editing === "Operations" ? (
+            <div className="space-y-2">
+              {((draft.operations ?? []) as string[]).map((item, i) => (
+                <textarea key={i} className="input min-h-16 resize-y font-semibold" value={item} onChange={(e) => {
+                  const next = clonePlan(draft);
+                  next.operations[i] = e.target.value;
+                  setDraft(next);
+                }} />
+              ))}
+            </div>
+          ) : (
+            <List items={c.operations} />
+          )}
+        </PlanSection>
+      </div>
+
+      <PlanSection title="Startup costs" kicker={`Total ${fmt(totalCost)}`} tone="sun" index={10} actions={editActions("Startup costs")}>
+        {editing === "Startup costs" ? (
+          <div className="space-y-3">
+            {((draft.startupCosts ?? []) as { item: string; cost: number }[]).map((x, i) => (
+              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_140px]">
+                <input className="input font-semibold" value={x.item} onChange={(e) => {
+                  const next = clonePlan(draft);
+                  next.startupCosts[i].item = e.target.value;
+                  setDraft(next);
+                }} />
+                <label className="block text-xs font-black uppercase">
+                  Amount {numbersUnlocked ? "(force override)" : "(locked)"}
+                  <input
+                    className="input mt-1 text-right font-extrabold"
+                    value={String(x.cost ?? 0)}
+                    disabled={!numbersUnlocked}
+                    onChange={(e) => {
+                      if (!numbersUnlocked) return;
+                      const next = clonePlan(draft);
+                      next.startupCosts[i].cost = parsePlanNumber(e.target.value, x.cost);
+                      setDraft(next);
+                    }}
+                  />
+                </label>
+              </div>
+            ))}
+            <p className="text-sm font-extrabold">Total stays calculated from the amounts: {fmt(((draft.startupCosts ?? []) as { cost: number }[]).reduce((s, x) => s + (x.cost || 0), 0))}</p>
+          </div>
+        ) : (
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {costs.map((x, i) => (
+                <tr key={i} className="border-b-[3px] border-ink last:border-0">
+                  <td className="py-2 font-semibold">{x.item}</td>
+                  <td className="py-2 text-right font-extrabold">{fmt(x.cost)}</td>
+                </tr>
+              ))}
+              <tr className="bg-sun">
+                <td className="px-2 py-2 font-extrabold uppercase">Total</td>
+                <td className="px-2 py-2 text-right font-extrabold">{fmt(totalCost)}</td>
               </tr>
-            </thead>
-            <tbody className="font-semibold">
-              <tr className="border-b-[3px] border-ink"><td className="py-2 text-left font-extrabold">Revenue</td>{projection.map((p) => <td key={p.month} className="px-1">{fmt(p.revenue)}</td>)}</tr>
-              <tr className="border-b-[3px] border-ink"><td className="py-2 text-left font-extrabold">Costs</td>{projection.map((p) => <td key={p.month} className="px-1">{fmt(p.costs)}</td>)}</tr>
-              <tr className="bg-mint/50"><td className="py-2 text-left font-extrabold">Net</td>{projection.map((p) => <td key={p.month} className="px-1 font-extrabold">{fmt(p.revenue - p.costs)}</td>)}</tr>
             </tbody>
           </table>
-        </div>
-        <p className="mt-4 text-xs font-bold uppercase text-muted">AI estimate from your answers. Not financial advice.</p>
+        )}
+      </PlanSection>
+
+      <PlanSection
+        title="12-month projection"
+        kicker="Estimate"
+        tone="mint"
+        index={11}
+        actions={editActions("12-month projection", !numbersUnlocked)}
+      >
+        {editing === "12-month projection" && numbersUnlocked ? (
+          <div className="space-y-3 overflow-x-auto">
+            <p className="text-sm font-extrabold">Force override is on. Each revenue or cost you save replaces the generated estimate. Net stays calculated.</p>
+            <table className="w-full min-w-[640px] text-sm">
+              <thead>
+                <tr className="border-b-[3px] border-ink bg-cream">
+                  <th className="px-1 py-2 text-left font-extrabold uppercase">Month</th>
+                  {projection.map((p) => <th key={p.month} className="px-1 py-2 font-extrabold">{p.month}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b-[3px] border-ink">
+                  <td className="py-2 text-left font-extrabold">Revenue</td>
+                  {((draft.projection ?? []) as { month: number; revenue: number; costs: number }[]).map((p, i) => (
+                    <td key={p.month} className="px-1">
+                      <input className="input !min-h-10 !px-1 text-right text-xs font-extrabold" value={String(p.revenue)} onChange={(e) => {
+                        const next = clonePlan(draft);
+                        next.projection[i].revenue = parsePlanNumber(e.target.value, p.revenue);
+                        setDraft(next);
+                      }} />
+                    </td>
+                  ))}
+                </tr>
+                <tr className="border-b-[3px] border-ink">
+                  <td className="py-2 text-left font-extrabold">Costs</td>
+                  {((draft.projection ?? []) as { month: number; revenue: number; costs: number }[]).map((p, i) => (
+                    <td key={p.month} className="px-1">
+                      <input className="input !min-h-10 !px-1 text-right text-xs font-extrabold" value={String(p.costs)} onChange={(e) => {
+                        const next = clonePlan(draft);
+                        next.projection[i].costs = parsePlanNumber(e.target.value, p.costs);
+                        setDraft(next);
+                      }} />
+                    </td>
+                  ))}
+                </tr>
+                <tr className="bg-mint/50">
+                  <td className="py-2 text-left font-extrabold">Net</td>
+                  {((draft.projection ?? []) as { month: number; revenue: number; costs: number }[]).map((p) => (
+                    <td key={p.month} className="px-1 text-right font-extrabold">{fmt(p.revenue - p.costs)}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <>
+            {!numbersUnlocked && (
+              <p className="plan-edit-ui mb-4 flex items-center gap-2 text-sm font-extrabold">
+                <Lock className="h-4 w-4" strokeWidth={3} /> Projection figures are locked. Turn on Force override to replace a generated estimate.
+              </p>
+            )}
+            <div className="mb-4 flex flex-wrap gap-3 text-sm">
+              <span className="chip bg-sun">Revenue {fmt(totRev)}</span>
+              <span className="chip bg-paper">Costs {fmt(totCost)}</span>
+              <span className={`chip ${totRev - totCost >= 0 ? "bg-mint" : "bg-ink text-sun"}`}>Net {fmt(totRev - totCost)}</span>
+              {breakEven && <span className="chip bg-cream">First profitable month: {breakEven}</span>}
+            </div>
+            <figure className="flex h-44 items-end gap-1.5 border-b-[3px] border-ink" aria-label="Monthly revenue (yellow) and costs (white) chart">
+              {projection.map((p) => (
+                <div key={p.month} className="flex h-full flex-1 items-end gap-0.5" title={`Month ${p.month}: ${fmt(p.revenue)} / ${fmt(p.costs)}`}>
+                  <div className="flex-1 border-[3px] border-b-0 border-ink bg-sun" style={{ height: `${(p.revenue / max) * 100}%` }} />
+                  <div className="flex-1 border-[3px] border-b-0 border-ink bg-paper" style={{ height: `${(p.costs / max) * 100}%` }} />
+                </div>
+              ))}
+            </figure>
+            <div className="mt-1 flex gap-1.5 text-center text-[10px] font-extrabold">
+              {projection.map((p) => <span key={p.month} className="flex-1">M{p.month}</span>)}
+            </div>
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[640px] text-right text-sm">
+                <thead>
+                  <tr className="border-b-[3px] border-ink bg-cream">
+                    <th className="px-1 py-2 text-left font-extrabold uppercase">Month</th>
+                    {projection.map((p) => <th key={p.month} className="px-1 py-2 font-extrabold">{p.month}</th>)}
+                  </tr>
+                </thead>
+                <tbody className="font-semibold">
+                  <tr className="border-b-[3px] border-ink"><td className="py-2 text-left font-extrabold">Revenue</td>{projection.map((p) => <td key={p.month} className="px-1">{fmt(p.revenue)}</td>)}</tr>
+                  <tr className="border-b-[3px] border-ink"><td className="py-2 text-left font-extrabold">Costs</td>{projection.map((p) => <td key={p.month} className="px-1">{fmt(p.costs)}</td>)}</tr>
+                  <tr className="bg-mint/50"><td className="py-2 text-left font-extrabold">Net</td>{projection.map((p) => <td key={p.month} className="px-1 font-extrabold">{fmt(p.revenue - p.costs)}</td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 text-xs font-bold uppercase text-muted">AI estimate from your answers. Not financial advice.</p>
+          </>
+        )}
+      </PlanSection>
+
+      <PlanSection title="Milestones" tone="cream" index={12} actions={editActions("Milestones")}>
+        {editing === "Milestones" ? (
+          <div className="space-y-3">
+            {((draft.milestones ?? []) as { when?: string; month?: string; goal: string }[]).map((item, i) => (
+              <div key={i} className="space-y-2 border-[3px] border-ink bg-cream p-3">
+                <input className="input font-extrabold" value={item.when || item.month || ""} onChange={(e) => {
+                  const next = clonePlan(draft);
+                  next.milestones[i].when = e.target.value;
+                  setDraft(next);
+                }} />
+                <textarea className="input min-h-16 resize-y font-semibold" value={item.goal} onChange={(e) => {
+                  const next = clonePlan(draft);
+                  next.milestones[i].goal = e.target.value;
+                  setDraft(next);
+                }} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <PlanMilestoneTimeline items={milestones} />
+        )}
       </PlanSection>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <PlanSection title="Milestones" tone="cream" index={12}>
-          <PlanMilestoneTimeline items={(c.milestones ?? []) as { when?: string; month?: string; goal: string }[]} />
+        <PlanSection title="Risks" tone="sun" index={13} actions={editActions("Risks")}>
+          {editing === "Risks" ? (
+            <div className="space-y-3">
+              {((draft.risks ?? []) as { risk: string; mitigation: string }[]).map((x, i) => (
+                <label key={i} className="block border-[3px] border-ink bg-cream p-3">
+                  <span className="text-xs font-black uppercase">Risk {i + 1}</span>
+                  <textarea className="input mt-2 min-h-16 resize-y font-semibold" value={x.risk} onChange={(e) => {
+                    const next = clonePlan(draft);
+                    next.risks[i].risk = e.target.value;
+                    setDraft(next);
+                  }} />
+                </label>
+              ))}
+            </div>
+          ) : (
+            <ol className="space-y-3">
+              {risks.map((x, i) => (
+                <li key={i} className="border-[3px] border-ink bg-cream p-3">
+                  <p className="text-xs font-black uppercase">Risk {i + 1}</p>
+                  <b className="font-extrabold">{x.risk}</b>
+                </li>
+              ))}
+            </ol>
+          )}
         </PlanSection>
-        <PlanSection title="Risks" tone="sun" index={13}>
-          <ul className="space-y-3">
-            {(c.risks ?? []).map((x: { risk: string; mitigation: string }, i: number) => (
-              <li key={i} className="border-[3px] border-ink bg-cream p-3">
-                <b className="font-extrabold">{x.risk}</b>
-                <p className="mt-1 text-sm font-semibold">→ {x.mitigation}</p>
-              </li>
-            ))}
-          </ul>
+        <PlanSection title="Solutions" tone="mint" index={14} actions={editActions("Solutions")}>
+          {editing === "Solutions" ? (
+            <div className="space-y-3">
+              {((draft.risks ?? []) as { risk: string; mitigation: string }[]).map((x, i) => (
+                <label key={i} className="block border-[3px] border-ink bg-mint/40 p-3">
+                  <span className="text-xs font-black uppercase">Solution {i + 1} · Risk {i + 1}: {x.risk}</span>
+                  <textarea className="input mt-2 min-h-16 resize-y font-semibold" value={x.mitigation} onChange={(e) => {
+                    const next = clonePlan(draft);
+                    next.risks[i].mitigation = e.target.value;
+                    setDraft(next);
+                  }} />
+                </label>
+              ))}
+            </div>
+          ) : (
+            <ol className="space-y-3">
+              {risks.map((x, i) => (
+                <li key={i} className="border-[3px] border-ink bg-mint/40 p-3">
+                  <p className="text-xs font-black uppercase">Solution {i + 1} · matches Risk {i + 1}</p>
+                  <p className="mt-1 text-sm font-extrabold">{x.risk}</p>
+                  <p className="mt-1 font-semibold">{x.mitigation}</p>
+                </li>
+              ))}
+            </ol>
+          )}
         </PlanSection>
       </div>
     </div>
