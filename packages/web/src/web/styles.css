@@ -291,6 +291,77 @@ label {
     text-decoration-thickness: 3px;
     text-underline-offset: 4px;
   }
+
+  /* Mobile launch-step stack: overlapping cards, Android recents style */
+  .step-stack {
+    position: relative;
+    height: 14.6rem;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .step-stack-card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.12rem;
+    width: calc(100% - 1.75rem);
+    min-height: 5.15rem;
+    padding: 0.55rem 0.8rem 0.6rem;
+    border: 3px solid #131313;
+    box-shadow: 3px 3px 0 #131313;
+    text-decoration: none;
+    color: #131313;
+  }
+
+  .step-stack-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.65rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .step-stack-title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+
+  .step-stack-hint {
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .step-stack-prev {
+    top: 0;
+    left: 0;
+    z-index: 1;
+    min-height: 5.4rem;
+    background: #ffffff;
+  }
+
+  .step-stack-now {
+    top: 3.85rem;
+    left: 0.7rem;
+    z-index: 3;
+    min-height: 5.7rem;
+    background: #8ec0ff;
+  }
+
+  .step-stack-next {
+    top: 9.25rem;
+    left: 1.4rem;
+    z-index: 4;
+    min-height: 4.9rem;
+    background: #79e784;
+  }
 }
 
 /* Apple iOS Safari & Android Chrome: prevent automatic viewport zoom on input focus (<768px) */

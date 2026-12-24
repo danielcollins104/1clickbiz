@@ -14,6 +14,7 @@ const LoginPage = lazy(() => import("./pages/login"));
 const StartPage = lazy(() => import("./pages/start"));
 const DashboardPage = lazy(() => import("./pages/dashboard"));
 const ToolPage = lazy(() => import("./pages/tool"));
+const LogoVariationsPage = lazy(() => import("./pages/logo-variations"));
 const AccountPage = lazy(() => import("./pages/account"));
 const LegalPage = lazy(() => import("./pages/legal"));
 const ResetPasswordPage = lazy(() => import("./pages/reset-password"));
@@ -65,6 +66,9 @@ function App() {
             </Route>
             <Route path="/dashboard">
               <ProtectedRoute><DashboardPage /></ProtectedRoute>
+            </Route>
+            <Route path="/dashboard/logo-generation/variations">
+              <ProtectedRoute><LogoVariationsPage /></ProtectedRoute>
             </Route>
             <Route path="/dashboard/:tool">
               {(params) => (

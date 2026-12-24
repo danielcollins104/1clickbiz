@@ -348,6 +348,11 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
   );
 }
 
+export function readLocalLogoContent(businessId: number) {
+  const b = getLocalBusinesses().find((x) => x.id === businessId) || getLocalBusinesses()[0];
+  return (b?.assets?.["logo-generation"]?.content ?? null) as Record<string, unknown> | null;
+}
+
 function getLocalBusinesses(): StoredLocalBusiness[] {
   if (typeof window === "undefined") return [];
   try {
@@ -553,11 +558,13 @@ export function saveLocalIdeaWizardCards(
 export function saveLocalLogoConcepts(
   businessId: number,
   concepts: GeneratedLogoConcept[],
-  chosen: number
+  chosen: number,
+  extra?: { variations?: unknown[]; chosenVariation?: number; variationSourceId?: string },
 ) {
   const list = getLocalBusinesses();
   const b = list.find((x) => x.id === businessId) || list[0];
   if (!b) return;
+  const prev = (b.assets["logo-generation"]?.content ?? {}) as Record<string, unknown>;
   b.assets["logo-generation"] = {
     tool: "logo-generation",
     status: "done",
@@ -567,6 +574,9 @@ export function saveLocalLogoConcepts(
     content: {
       chosen,
       concepts,
+      variations: extra?.variations ?? prev.variations,
+      chosenVariation: extra?.chosenVariation ?? prev.chosenVariation,
+      variationSourceId: extra?.variationSourceId ?? prev.variationSourceId,
     },
   };
   b.updatedAt = new Date().toISOString();

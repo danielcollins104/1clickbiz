@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import {
   Check,
   Code2,
@@ -30,6 +31,7 @@ import {
   downloadSvgFile,
   exportSvgToPngDownload,
   generateCuttingEdgeLogoSuite,
+  requestLogoTweak,
   type GeneratedLogoConcept,
   type LogoPalette,
   type LogoRenderMode,
@@ -164,6 +166,32 @@ export function ColorFontViewer({ content: c, bizName }: ViewerProps) {
 
 /* ---------------- 06 Cutting-Edge GenAI Logo Studio ---------------- */
 
+const LOGO_RENDER_CHOICES: {
+  id: LogoRenderMode;
+  label: string;
+  example: string;
+  exampleAlt: string;
+}[] = [
+  {
+    id: "hybrid",
+    label: "Both styles",
+    example: "/images/logo-styles/both-styles.jpg",
+    exampleAlt: "Example of both a sharp logo icon and full-color artwork",
+  },
+  {
+    id: "vector-ai",
+    label: "Logos and icons",
+    example: "/images/logo-styles/logos-and-icons.jpg",
+    exampleAlt: "Example of a clean logo and icon that stays sharp at any size",
+  },
+  {
+    id: "diffusion-ai",
+    label: "Photos and artwork",
+    example: "/images/logo-styles/photos-and-artwork.jpg",
+    exampleAlt: "Example of a full-color photo-style artwork image",
+  },
+];
+
 const QUICK_MOTIFS = [
   { label: "⚡ Lightning Hex", prompt: "electric lightning bolt inside geometric hexagon" },
   { label: "🧠 Neural Prism", prompt: "3D isometric AI neural network cube prism" },
@@ -176,6 +204,7 @@ const QUICK_MOTIFS = [
 ];
 
 export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName }: ViewerProps) {
+  const [, setLocation] = useLocation();
   const chosen = typeof content.chosen === "number" ? content.chosen : 0;
   const [brandTitle, setBrandTitle] = useState(bizName || "1 Click Business");
   const [tagline, setTagline] = useState("AI LAUNCH STUDIO");
@@ -187,6 +216,9 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
   const [isGenerating, setIsGenerating] = useState(false);
   const [copiedSvgIdx, setCopiedSvgIdx] = useState<number | null>(null);
   const [exportingIdx, setExportingIdx] = useState<number | null>(null);
+  const [tweakPrompt, setTweakPrompt] = useState("");
+  const [isTweaking, setIsTweaking] = useState(false);
+  const [tweakError, setTweakError] = useState<string | null>(null);
 
   // Build initial 6-concept suite if existing concepts are old 1-item placeholder or lack svgCode
   const [concepts, setConcepts] = useState<GeneratedLogoConcept[]>(() => {
@@ -259,7 +291,7 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
         geminiApiKey: geminiKey.trim() || undefined,
       });
       setConcepts(next);
-      saveLocalLogoConcepts(bizId, next, chosen);
+      saveLocalLogoConcepts(bizId, next, chosen, { variations: [], chosenVariation: 0, variationSourceId: "" });
     } finally {
       setIsGenerating(false);
     }
@@ -281,15 +313,45 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
   };
 
   const handleSelectConcept = (idx: number) => {
-    saveLocalLogoConcepts(bizId, concepts, idx);
+    saveLocalLogoConcepts(bizId, concepts, idx, { variations: [], chosenVariation: 0, variationSourceId: "" });
     if (choose) choose(idx);
+    setLocation(`/dashboard/logo-generation/variations?c=${idx}${bizId ? `&b=${bizId}` : ""}`);
+  };
+
+  const handleTweakChosen = async () => {
+    const adjustment = tweakPrompt.trim();
+    if (!adjustment || !activeConcept) return;
+    setIsTweaking(true);
+    setTweakError(null);
+    try {
+      if (geminiKey.trim()) {
+        localStorage.setItem("1cb_gemini_api_key", geminiKey.trim());
+      }
+      const tweaked = await requestLogoTweak({
+        concept: activeConcept,
+        businessName: brandTitle || bizName,
+        tagline,
+        adjustment,
+        palette,
+        renderMode,
+        geminiApiKey: geminiKey.trim() || undefined,
+      });
+      const next = concepts.map((c, i) => (i === chosen ? tweaked : c));
+      setConcepts(next);
+      saveLocalLogoConcepts(bizId, next, chosen, { variations: [], chosenVariation: 0, variationSourceId: "" });
+      setTweakPrompt("");
+    } catch (err) {
+      setTweakError(err instanceof Error ? err.message : "Could not adjust that logo. Try again.");
+    } finally {
+      setIsTweaking(false);
+    }
   };
 
   return (
     <div className="space-y-8">
       {/* Cutting-Edge GenAI Logo Studio Control Panel */}
       <section className="b3 hard bg-paper p-5 md:p-7">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-[3px] border-ink pb-5">
+        <div className="border-b-[3px] border-ink pb-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 bg-ink text-sun px-2.5 py-1 text-xs font-black uppercase tracking-wider">
@@ -307,17 +369,11 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
             </p>
           </div>
 
-          {/* Render Engine Switcher */}
-          <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted">Active GenAI Mode:</span>
-            <div className="inline-flex border-[2.5px] border-ink bg-cream p-1">
-              {(
-                [
-                  { id: "hybrid", label: "⚡ Hybrid AI (Vector + Diffusion)" },
-                  { id: "vector-ai", label: "📐 Neural Vector SVG" },
-                  { id: "diffusion-ai", label: "🎨 Diffusion Raster AI" },
-                ] as const
-              ).map((m) => (
+          {/* Render style chooser with plain-language labels and examples */}
+          <div className="mt-5 flex w-full flex-col gap-2">
+            <span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose a logo style</span>
+            <div className="grid grid-cols-3 gap-2">
+              {LOGO_RENDER_CHOICES.map((m) => (
                 <button
                   key={m.id}
                   type="button"
@@ -325,14 +381,22 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
                     setRenderMode(m.id);
                     handleGenerateAll(palette, aiPrompt, m.id);
                   }}
-                  className={`px-3 py-1.5 text-xs font-black uppercase transition-all cursor-pointer ${
-                    renderMode === m.id ? "bg-ink text-sun shadow-[2px_2px_0px_#000]" : "text-ink hover:bg-paper"
+                  className={`border-[2.5px] border-ink p-1.5 text-left transition-all cursor-pointer ${
+                    renderMode === m.id ? "bg-ink text-sun shadow-[2px_2px_0px_#000]" : "bg-cream text-ink hover:bg-paper"
                   }`}
                 >
-                  {m.label}
+                  <img
+                    src={m.example}
+                    alt={m.exampleAlt}
+                    className="mb-1.5 aspect-square w-full border-2 border-ink object-cover bg-white"
+                  />
+                  <span className="block text-[10px] sm:text-xs font-black uppercase leading-tight">{m.label}</span>
                 </button>
               ))}
             </div>
+            <p className="text-[11px] font-bold text-ink/80">
+              Logos and icons stay sharp at any size. Photos and artwork are full-color images.
+            </p>
           </div>
         </div>
 
@@ -600,9 +664,15 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
                     onClick={() => handleSelectConcept(i)}
                   />
                   {isSelected && (
-                    <span className="text-[11px] font-black uppercase text-emerald-800">
-                      ✓ Active on /sites/{bizSlug}
-                    </span>
+                    <button
+                      type="button"
+                      className="text-[11px] font-black uppercase text-emerald-800 underline decoration-2 underline-offset-2"
+                      onClick={() =>
+                        setLocation(`/dashboard/logo-generation/variations?c=${chosen}${bizId ? `&b=${bizId}` : ""}`)
+                      }
+                    >
+                      See variations of this logo
+                    </button>
                   )}
                 </div>
 
@@ -653,6 +723,59 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
           );
         })}
       </div>
+
+      {/* Adjust the chosen logo without regenerating the whole set */}
+      {activeConcept && (
+        <section className="b3 hard bg-paper p-5 md:p-6">
+          <p className="text-xs font-black uppercase tracking-wider">
+            Adjust the logo you picked · concept #{String(chosen + 1).padStart(2, "0")}
+          </p>
+          <h3 className="display mt-1 text-2xl">Tweak this logo with a text prompt</h3>
+          <p className="mt-1 text-sm font-semibold text-ink/80">
+            Keep the logo you like, then describe the change. The other options stay as they are.
+          </p>
+          <form
+            className="mt-4 flex flex-col gap-3 md:flex-row md:items-center"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleTweakChosen();
+            }}
+          >
+            <label htmlFor="logo-tweak-prompt" className="sr-only">
+              Describe how to adjust the chosen logo
+            </label>
+            <input
+              id="logo-tweak-prompt"
+              className="input flex-1 font-semibold text-sm"
+              maxLength={400}
+              value={tweakPrompt}
+              onChange={(e) => setTweakPrompt(e.target.value)}
+              placeholder="Describe the change"
+              disabled={isTweaking}
+            />
+            <button
+              type="submit"
+              className="btn btn-yellow shrink-0 font-black cursor-pointer"
+              disabled={isTweaking || !tweakPrompt.trim()}
+            >
+              {isTweaking ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Adjusting this logo…
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-4 w-4" /> Adjust this logo
+                </>
+              )}
+            </button>
+          </form>
+          {tweakError && (
+            <p role="alert" className="mt-3 text-sm font-extrabold">
+              {tweakError}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Live Brand Mockup Showcase for Selected Logo */}
       {activeConcept?.image?.url && (

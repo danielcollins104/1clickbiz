@@ -3,6 +3,7 @@ import { Link, useSearch } from "wouter";
 import { AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, Compass, Loader2, Lock, RefreshCw, Sparkles, Wand2 } from "lucide-react";
 import { PageLoader } from "../components/protected-route";
 import { ProductIcon } from "../components/product-art";
+import { StepNav } from "../components/StepNav";
 import { EDIT_HINTS, UPSTREAM, VIEWERS } from "../components/viewers";
 import { STATUS, TOOLS, toolBySlug } from "../lib/tools";
 import { money } from "../lib/format";
@@ -145,33 +146,14 @@ export default function ToolPage({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-8">
-      {/* Top Step Navigation Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink/20 pb-4">
-        <Link to={`/dashboard${bizId ? `?b=${bizId}` : ""}`} className="ulink inline-flex items-center gap-2 text-sm font-extrabold uppercase">
-          <ArrowLeft className="h-4 w-4" strokeWidth={3} /> Back to Dashboard
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          {prevTool && (
-            <Link
-              to={`/dashboard/${prevTool.slug}${bizId ? `?b=${bizId}` : ""}`}
-              className="btn btn-sm btn-quiet text-xs font-black"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> #{prevTool.num} {prevTool.name.replace("1-Click ", "")}
-            </Link>
-          )}
-          <span className="bg-ink text-sun px-2.5 py-1 text-xs font-black uppercase">
-            Step {tool.num} of 13
-          </span>
-          {nextTool && (
-            <Link
-              to={`/dashboard/${nextTool.slug}${bizId ? `?b=${bizId}` : ""}`}
-              className="btn btn-sm btn-yellow text-xs font-black"
-            >
-              Next: #{nextTool.num} {nextTool.name.replace("1-Click ", "")} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          )}
-        </div>
-      </div>
+      <StepNav
+        tool={tool}
+        prevTool={prevTool}
+        nextTool={nextTool}
+        bizId={bizId}
+        totalSteps={TOOLS.length}
+        prevDone={prevTool ? statuses[prevTool.slug] === "done" : false}
+      />
 
       {/* header */}
       <header className="mt-5 grid gap-6 border-b-[3px] border-ink pb-6 md:grid-cols-[1fr_auto] md:items-end">
@@ -370,12 +352,12 @@ export default function ToolPage({ slug }: { slug: string }) {
             <div className="b3 hard mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 bg-paper p-5">
               <div>
                 <p className="text-xs font-black uppercase tracking-wider text-muted">
-                  Step {tool.num} of 13 Complete
+                  Step {tool.num} of {TOOLS.length} · you finished this page
                 </p>
                 <p className="display text-xl">
                   {nextTool
-                    ? `Ready for Step #${nextTool.num}: ${nextTool.name}?`
-                    : "You've reached the final tool in your 13-engine launch suite!"}
+                    ? `Next up: Step #${nextTool.num} ${nextTool.name}`
+                    : "You've reached the final tool in your launch suite!"}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -384,7 +366,7 @@ export default function ToolPage({ slug }: { slug: string }) {
                     to={`/dashboard/${prevTool.slug}${bizId ? `?b=${bizId}` : ""}`}
                     className="btn btn-sm btn-quiet"
                   >
-                    <ArrowLeft className="h-4 w-4" /> Previous (#{prevTool.num})
+                    <ArrowLeft className="h-4 w-4" /> Revisit #{prevTool.num}
                   </Link>
                 )}
                 {nextTool ? (
