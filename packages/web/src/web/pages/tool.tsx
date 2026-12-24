@@ -16,6 +16,28 @@ const NEXT_WAVE: Record<string, string> = {
   "color-font-system": "logo-generation",
 };
 
+/** Short keep-going lines shown after a tool step is finished. Original copy only. */
+const KEEP_GOING_BY_SLUG: Record<string, string> = {
+  "idea-wizard": "Keep going — you picked a real idea. The next step is waiting.",
+  "name-generator": "Keep going — a name makes this official. Don't stop here.",
+  "business-plan": "Keep going — the plan is on paper. Build the rest.",
+  "brand-generator": "Keep going — your voice is set. Finish the look.",
+  "color-font-system": "Keep going — colors and type are locked. Keep moving.",
+  "logo-generation": "Keep going — your brand has a face. Put it to work.",
+  "website-generator": "Keep going — the site is taking shape. Bring people to it.",
+  "ad-generator": "Keep going — ads only work if you keep showing up.",
+  "social-generator": "Keep going — one post today beats waiting for perfect.",
+  "launch-checklist": "Keep going — every checked box makes this a real business.",
+  "funding-finder": "Keep going — funding follows a business that keeps moving.",
+  "customer-crm": "Keep going — every lead you track is a chance to earn.",
+  "ai-advisor": "Keep going — ask one more question, then take the next step.",
+  "cold-outreach": "Keep going — a clear pitch is ready. Send it and keep moving.",
+  "competitor-radar": "Keep going — you can see the gap. Use it on the next step.",
+};
+
+const KEEP_GOING_FALLBACK = "Keep going — the next step is right in front of you.";
+const KEEP_GOING_LAST = "Keep going — you finished the last tool. Put this business to work.";
+
 const TOOL_USER_TIPS: Record<string, { whatItDoes: string; howToUse: string }> = {
   "idea-wizard": {
     whatItDoes: "The time to start a business is now!  If you still havnt decided on something, use our Idea Wizard.  Well make you a business based on your interests that we know will succeed.  You can always start a different one later, but how long have you been at a standstill?  Run the wizard and choose the project that excites you.  Do it right now.  See you in the next step.",
@@ -100,6 +122,9 @@ export default function ToolPage({ slug }: { slug: string }) {
   const prevTool = currentIdx > 0 ? TOOLS[currentIdx - 1] : null;
   const nextTool = currentIdx >= 0 && currentIdx < TOOLS.length - 1 ? TOOLS[currentIdx + 1] : null;
   const tip = TOOL_USER_TIPS[slug];
+  const keepGoing = nextTool
+    ? (KEEP_GOING_BY_SLUG[slug] ?? KEEP_GOING_FALLBACK)
+    : KEEP_GOING_LAST;
 
   const owned = access?.tools.includes(slug) ?? false;
   const asset = data?.assets[slug];
@@ -367,41 +392,56 @@ export default function ToolPage({ slug }: { slug: string }) {
             </div>
 
             {/* Bottom Guided Step-by-Step Footer Navigation */}
-            <div className="b3 hard mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 bg-paper p-5">
-              <div>
-                <p className="text-xs font-black uppercase tracking-wider text-muted">
-                  Step {tool.num} of 13 Complete
-                </p>
-                <p className="display text-xl">
-                  {nextTool
-                    ? `Ready for Step #${nextTool.num}: ${nextTool.name}?`
-                    : "You've reached the final tool in your 13-engine launch suite!"}
-                </p>
+            <div className="b3 hard mt-12 bg-paper p-4 sm:p-5">
+              <div className="b3 mb-4 flex items-start gap-3 bg-mint p-3 sm:p-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center border-2 border-ink bg-ink text-sun sm:h-9 sm:w-9">
+                  <Sparkles className="h-4 w-4 text-sun" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-emerald-950 sm:text-xs">
+                    Keep going
+                  </p>
+                  <p className="mt-0.5 text-xs font-black leading-snug text-ink sm:text-sm">
+                    {keepGoing}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                {prevTool && (
-                  <Link
-                    to={`/dashboard/${prevTool.slug}${bizId ? `?b=${bizId}` : ""}`}
-                    className="btn btn-sm btn-quiet"
-                  >
-                    <ArrowLeft className="h-4 w-4" /> Previous (#{prevTool.num})
-                  </Link>
-                )}
-                {nextTool ? (
-                  <Link
-                    to={`/dashboard/${nextTool.slug}${bizId ? `?b=${bizId}` : ""}`}
-                    className="btn btn-sm btn-yellow font-black"
-                  >
-                    Continue to #{nextTool.num} {nextTool.name.replace("1-Click ", "")} <ArrowRight className="h-4 w-4" />
-                  </Link>
-                ) : (
-                  <Link
-                    to={`/dashboard${bizId ? `?b=${bizId}` : ""}`}
-                    className="btn btn-sm btn-yellow font-black"
-                  >
-                    Return to Full Dashboard <ArrowRight className="h-4 w-4" />
-                  </Link>
-                )}
+              <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-muted">
+                    Step {tool.num} of 13 Complete
+                  </p>
+                  <p className="display text-xl">
+                    {nextTool
+                      ? `Ready for Step #${nextTool.num}: ${nextTool.name}?`
+                      : "You've reached the final tool in your 13-engine launch suite!"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {prevTool && (
+                    <Link
+                      to={`/dashboard/${prevTool.slug}${bizId ? `?b=${bizId}` : ""}`}
+                      className="btn btn-sm btn-quiet"
+                    >
+                      <ArrowLeft className="h-4 w-4" /> Previous (#{prevTool.num})
+                    </Link>
+                  )}
+                  {nextTool ? (
+                    <Link
+                      to={`/dashboard/${nextTool.slug}${bizId ? `?b=${bizId}` : ""}`}
+                      className="btn btn-sm btn-yellow font-black"
+                    >
+                      Continue to #{nextTool.num} {nextTool.name.replace("1-Click ", "")} <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  ) : (
+                    <Link
+                      to={`/dashboard${bizId ? `?b=${bizId}` : ""}`}
+                      className="btn btn-sm btn-yellow font-black"
+                    >
+                      Return to Full Dashboard <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </>
