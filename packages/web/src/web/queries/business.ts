@@ -267,7 +267,7 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
         `Made for ${customer.split(",")[0] || "local customers"}`,
       ],
       keyMessages: [
-        `${name} lists package prices on the site so customers can decide with the numbers in front of them.`,
+        `${offerLine}.`,
         `${name} serves ${customer} in ${location}.`,
       ],
     },

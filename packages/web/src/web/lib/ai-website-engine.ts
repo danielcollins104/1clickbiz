@@ -304,7 +304,9 @@ function firstText(...values: unknown[]): string {
 function clip(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
-  return `${clean.slice(0, max - 1).trim()}…`;
+  const sliced = clean.slice(0, max - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  return `${(lastSpace > 24 ? sliced.slice(0, lastSpace) : sliced).trim()}…`;
 }
 
 function escapeHtml(value: string): string {
@@ -528,7 +530,7 @@ export function defaultPricingForContext(ctx: WebsiteBusinessContext): { item: s
 
 function looksGenericCopy(text: string | undefined): boolean {
   if (!text) return true;
-  return /built for results|priced for clarity|speed, clarity, and results|book online in under 2 minutes|streamlined, high-margin|effortless, high-craft|transparent flat pricing|launch consult|monthly launch partner|full launch sprint|starter launch pack|growth membership/i.test(
+  return /built for results|priced for clarity|speed, clarity, and results|book online in under 2 minutes|streamlined, high-margin|effortless, high-craft|transparent flat pricing|lists package prices on the site|launch consult|monthly launch partner|full launch sprint|starter launch pack|growth membership/i.test(
     text,
   );
 }
@@ -769,9 +771,9 @@ function servicesFromContext(ctx: WebsiteBusinessContext, category: BusinessCate
         `${tier.item} from ${ctx.businessName}, scoped for ${customer} in ${location}.`,
       price: tier.price,
       features: [
-        tier.note?.trim() || `Clear scope for ${tier.item}`,
-        `Transparent price: ${tier.price}`,
-        `Built for ${clip(customer, 48)}`,
+        `Listed price: ${tier.price}`,
+        `For ${clip(customer.split(",")[0] || customer, 42)}`,
+        `Order or ask a question from this page`,
       ],
     }));
   }
@@ -1094,7 +1096,7 @@ export function generateCreativeWebsite(opts: {
     hero: {
       eyebrow: `${location} · For ${clip(customer, 48)}`,
       headline,
-      subheadline: `${clip(valueProp, 180)} See packages and a starting estimate below, then send a note when you are ready.`,
+      subheadline: `${/[.!?]$/.test(offer) ? clip(offer, 160) : `${clip(offer, 158)}.`} See packages and a starting estimate below, then send a note when you are ready.`,
       cta: appType === "booking-scheduler" ? "Plan a booking" : appType === "product-configurator" ? "Build an order" : "See a starting quote",
       secondaryCta: "View packages",
       stats: [
@@ -1154,7 +1156,10 @@ export function generateCreativeWebsite(opts: {
       button: "Send my request →",
     },
     hours: ctx.hours,
-    heroImage: opts.existingSite?.heroImage ?? { key: "hero", url: "/images/hero-cutout.svg" },
+    heroImage:
+      opts.existingSite?.heroImage?.url && !opts.existingSite.heroImage.url.includes("hero-cutout.svg")
+        ? opts.existingSite.heroImage
+        : { key: "hero", url: "/images/hero.webp" },
     logoUrl: ctx.logoUrl || opts.existingSite?.logoUrl,
     theme,
     businessContext: ctx,
@@ -1509,5 +1514,7 @@ export function siteNeedsUpgrade(site: Partial<CreativeSiteData> | null | undefi
   if (site.services?.some((s) => /starter launch pack|growth membership/i.test(s.title))) return true;
   if (/smarter, faster way to get real results/i.test(site.hero?.headline || "")) return true;
   if (/austin, tx & online/i.test(`${site.hero?.eyebrow || ""} ${site.announcement || ""}`)) return true;
+  if (site.heroImage?.url?.includes("hero-cutout.svg")) return true;
+  if (site.services?.some((s) => s.features?.some((f) => f === s.description))) return true;
   return false;
 }
