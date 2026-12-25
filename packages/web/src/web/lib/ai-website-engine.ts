@@ -1237,14 +1237,13 @@ function applyHoursInstruction(site: CreativeSiteData, instruction: string) {
   const hoursMatch = instruction.match(
     /(?:hours?|open|available)[:\s]+(.{6,80})|((?:mon|tue|wed|thu|fri|sat|sun|weekday|weekend)[^.]{0,70})/i,
   );
-  const hours =
+  const rawHours =
     hoursMatch?.[1]?.trim() ||
     hoursMatch?.[2]?.trim() ||
     (/saturday|sunday|weekend/.test(instruction.toLowerCase())
       ? instruction.replace(/^.*?(saturday|sunday|weekend)/i, "$1").trim()
       : "");
-  if (!hours) return;
-  hours = hours.replace(/\bhours?\b/gi, "").replace(/\s+/g, " ").trim();
+  const hours = rawHours.replace(/\bhours?\b/gi, "").replace(/\s+/g, " ").trim();
   if (!hours) return;
   site.hours = hours;
   if (site.businessContext) site.businessContext.hours = hours;
