@@ -33,9 +33,22 @@ export const sites = {
     const theme = palette({ businessId: biz.id, slug: biz.slug, intake: biz.intake, name: biz.name, assets: map });
     const names = map["name-generator"] as { names?: { tagline: string }[]; chosen?: number } | undefined;
     return {
+      id: biz.id,
       name: biz.name,
+      slug: biz.slug,
       tagline: names?.names?.[names.chosen ?? 0]?.tagline ?? "",
       location: biz.intake.location,
+      customer: biz.intake.customer,
+      idea: biz.intake.idea,
+      intake: biz.intake,
+      assets: {
+        "idea-wizard": map["idea-wizard"] ?? null,
+        "business-plan": map["business-plan"] ?? null,
+        "brand-generator": map["brand-generator"] ?? null,
+        "color-font-system": map["color-font-system"] ?? null,
+        "logo-generation": map["logo-generation"] ?? null,
+        "name-generator": map["name-generator"] ?? null,
+      },
       theme,
       logo: chosenLogo ? await signImages(chosenLogo) : null,
       site: await signImages(map["website-generator"]),

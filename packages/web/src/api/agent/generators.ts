@@ -485,7 +485,10 @@ async function websiteGenerator(ctx: GenContext, instruction?: string, prev?: Co
     SYSTEM,
     dedent`
       Write all copy for a one-page website for this business. It includes a contact form that collects leads.
-      No testimonials or invented stats. Use the brand voice.
+      Use the real business name, location, audience, services, and pricing from the brief.
+      Do not invent testimonials, star ratings, review counts, or customer quotes.
+      Trust signals must be honest: service area, turnaround, transparent pricing, or a straightforward guarantee.
+      Use the brand voice.
       ${brief(ctx, ["brand-generator", "business-plan"])}
       ${revision(prev, instruction)}
     `,

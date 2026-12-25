@@ -12,8 +12,11 @@ import {
   type GeneratedLogoConcept,
 } from "../lib/ai-logo-engine";
 import {
+  collectWebsiteContext,
+  defaultPricingForContext,
   generateCreativeWebsite,
   iterateCreativeWebsite,
+  siteNeedsUpgrade,
   type CreativeSiteData,
 } from "../lib/ai-website-engine";
 import type { Intake } from "../../api/database/schema";
@@ -168,14 +171,14 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
   const customer = intake.customer || "High-intent local and online customers";
   const idea = intake.idea || `${name} — Modern AI-Powered Business`;
   const initialIdeas = buildThreeProvenIdeas(intake.interests || intake.skills || name, idea, intake);
-  const initialWebsite = generateCreativeWebsite({
+  const pricing = defaultPricingForContext({
     businessName: name,
-    location,
+    idea,
+    industry: intake.interests || intake.skills,
     customer,
-    prompt: idea,
-    vibe: "neo-brutalist",
-    appType: "quote-calculator",
+    location,
   });
+  const offerLine = idea.replace(/\.$/, "");
 
   const contents: Record<string, Record<string, any>> = {
     "idea-wizard": {
@@ -187,26 +190,22 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
     "name-generator": {
       chosen: 0,
       names: [
-        { name, tagline: "Built for speed, clarity, and results.", why: "Memorable, direct, and easy to refer.", domain: `${slug}.com` },
-        { name: `${name} Studio`, tagline: "Crafted for modern customers.", why: "Positions your brand as a premium specialist.", domain: `${slug}studio.com` },
-        { name: `${name} Collective`, tagline: "Proven quality, delivered effortlessly.", why: "Warm, trustworthy, and scalable as you grow.", domain: `get${slug}.com` },
+        { name, tagline: `${name} for ${customer.split(",")[0] || "local customers"}`, why: "Uses the working business name customers will see on the site.", domain: `${slug}.com` },
+        { name: `${name} Studio`, tagline: `${offerLine.slice(0, 48)}`, why: "Keeps the offer visible in the name.", domain: `${slug}studio.com` },
+        { name: `${name} Co.`, tagline: `Made for ${location}`, why: "Ties the brand to the local market.", domain: `get${slug}.com` },
       ],
     },
     "business-plan": {
-      executiveSummary: `${name} serves ${customer} in ${location} with a streamlined, high-margin offering (${idea}).`,
-      problem: "Customers face fragmented, slow, or overpriced alternatives with inconsistent quality.",
-      solution: `${name} delivers a fast, transparent, turnkey product experience with predictable pricing.`,
+      executiveSummary: `${name} serves ${customer} in ${location}. ${offerLine}.`,
+      problem: `${customer} in ${location} need a clearer, more reliable way to get ${offerLine.toLowerCase()}.`,
+      solution: `${name} offers ${offerLine.toLowerCase()} with listed prices and a simple way to order or book.`,
       targetMarket: customer,
-      advantage: "Speed to value, transparent pricing, and personal founder-led quality.",
+      advantage: `${name} is built around ${offerLine.toLowerCase()} for ${customer} in ${location}.`,
       competitors: [
         { name: "Traditional Local Providers", note: "Slow quotes, outdated websites, and unpredictable pricing." },
         { name: "Generic DIY Platforms", note: "Overwhelming for busy customers who want a done-for-you result." },
       ],
-      pricing: [
-        { item: "Starter Package", price: "$99", note: "Fast entry point for first-time buyers" },
-        { item: "Growth Membership", price: "$199/mo", note: "Core recurring revenue engine" },
-        { item: "VIP Concierge Tier", price: "$499", note: "Full white-glove execution" },
-      ],
+      pricing,
       marketing: [
         `Share your live /sites/${slug} landing page in local community groups and social bios`,
         "Offer a Founding Member bonus to your first 10 customers",
@@ -244,8 +243,8 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
       risks: [{ risk: "Slow initial awareness", mitigation: "Direct outreach to 25 warm leads and local community partnerships." }],
     },
     "brand-generator": {
-      mission: `To bring effortless, high-craft solutions to ${customer}.`,
-      story: `We started ${name} in ${location} after seeing how hard it was for ${customer} to get reliable, transparently priced results. Our mission is to make the entire experience fast, clear, and enjoyable from day one.`,
+      mission: `To make ${offerLine.toLowerCase()} straightforward for ${customer} in ${location}.`,
+      story: `${name} started in ${location} to give ${customer} a clearer way to get ${offerLine.toLowerCase()}. The work is specific, the prices are listed, and the next step is easy to take.`,
       values: ["Clarity", "Speed", "Craftsmanship", "Reliability"],
       visualMood: "Bold Neo-Brutalist clarity with warm, approachable confidence.",
       voice: {
@@ -263,13 +262,13 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
         },
       ],
       taglines: [
-        `${name}: Built for results, priced for clarity.`,
-        `The modern way to get ${idea.slice(0, 40).toLowerCase()}.`,
-        `Fast. Proven. Effortless.`,
+        `${name}: ${offerLine.slice(0, 52)}`,
+        `${offerLine.slice(0, 42)} in ${location}`,
+        `Made for ${customer.split(",")[0] || "local customers"}`,
       ],
       keyMessages: [
-        "Book online in under 2 minutes with transparent flat pricing.",
-        "Backed by our 100% Founder Satisfaction Guarantee.",
+        `${offerLine}.`,
+        `${name} serves ${customer} in ${location}.`,
       ],
     },
     "color-font-system": {
@@ -288,7 +287,7 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
       chosen: 0,
       concepts: buildInitialLogoConcepts(name, idea),
     },
-    "website-generator": initialWebsite,
+    "website-generator": {},
     "ad-generator": {
       ads: [
         { platform: "Instagram / Facebook", angle: "Problem → Solution", headline: `Tired of the old way? Meet ${name}.`, primaryText: idea, cta: "Learn More", audience: customer },
@@ -332,6 +331,19 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
       ],
     },
   };
+
+  contents["website-generator"] = generateCreativeWebsite({
+    businessName: name,
+    location,
+    customer,
+    prompt: idea,
+    autoSelect: true,
+    context: collectWebsiteContext({
+      name,
+      intake,
+      assets: Object.fromEntries(Object.entries(contents).map(([tool, content]) => [tool, { content }])),
+    }),
+  }) as any;
 
   return Object.fromEntries(
     TOOLS.map((t) => [
@@ -383,15 +395,20 @@ function getLocalBusinesses(): StoredLocalBusiness[] {
           }
 
           const siteContent = b.assets?.["website-generator"]?.content as Partial<CreativeSiteData> | undefined;
-          if (!siteContent || !siteContent.interactiveApp || !siteContent.bentoFeatures) {
+          if (!siteContent || siteNeedsUpgrade(siteContent)) {
+            const context = collectWebsiteContext({
+              name: b.name,
+              intake: b.intake,
+              assets: b.assets,
+            });
             const upgradedSite = generateCreativeWebsite({
               businessName: b.name,
               location: b.intake?.location,
               customer: b.intake?.customer,
               prompt: b.intake?.idea || `${b.name} interactive web app`,
-              vibe: siteContent?.vibe || "neo-brutalist",
-              appType: "quote-calculator",
+              context,
               existingSite: siteContent,
+              autoSelect: true,
             });
             if (!b.assets) b.assets = {};
             b.assets["website-generator"] = {
@@ -733,6 +750,23 @@ function useInvalidateBusiness() {
   };
 }
 
+function deriveBusinessName(idea: string | undefined, nextId: number): string {
+  const clean = (idea || "")
+    .replace(/[—–]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean) return `Venture #${nextId}`;
+  const stop = new Set(["with", "for", "and", "the", "a", "an", "to", "of", "in"]);
+  const words = clean.split(" ").filter(Boolean);
+  const picked: string[] = [];
+  for (const word of words) {
+    if (picked.length >= 4) break;
+    if (picked.length > 0 && stop.has(word.toLowerCase())) break;
+    picked.push(word);
+  }
+  return picked.join(" ").slice(0, 42) || `Venture #${nextId}`;
+}
+
 export function useCreateBusiness() {
   const done = useInvalidateBusiness();
   const baseOpts = orpc.businesses.create.mutationOptions({ onSuccess: done });
@@ -748,7 +782,7 @@ export function useCreateBusiness() {
       }
       const list = getLocalBusinesses();
       const nextId = list.reduce((max, b) => Math.max(max, b.id), 0) + 1;
-      const rawName = input.idea?.trim().split(/[—\-.,]/)[0]?.trim().slice(0, 40) || `Venture #${nextId}`;
+      const rawName = deriveBusinessName(input.idea, nextId);
       const slug =
         rawName
           .toLowerCase()
@@ -803,16 +837,17 @@ export function useRegenerate() {
           saveLocalLogoConcepts(b.id, nextConcepts, 0);
         } else if (input.tool === "website-generator") {
           const curSite = (b.assets["website-generator"]?.content ?? {}) as CreativeSiteData;
+          const context = collectWebsiteContext({ name: b.name, intake: b.intake, assets: b.assets });
           const nextSite = input.instruction
-            ? iterateCreativeWebsite(curSite, b.name, input.instruction)
+            ? iterateCreativeWebsite(curSite, b.name, input.instruction, context)
             : generateCreativeWebsite({
                 businessName: b.name,
                 location: b.intake.location,
                 customer: b.intake.customer,
                 prompt: b.intake.idea,
-                vibe: curSite.vibe || "neo-brutalist",
-                appType: curSite.interactiveApp?.type || "quote-calculator",
+                context,
                 existingSite: curSite,
+                autoSelect: true,
               });
           saveLocalWebsiteData(b.id, nextSite);
         }
@@ -1250,9 +1285,12 @@ export function useSite(slug: string) {
         id: found.id,
         name: found.name,
         slug: found.slug,
+        tagline: "",
         location: found.intake?.location,
         customer: found.intake?.customer,
         idea: found.intake?.idea,
+        intake: found.intake,
+        assets: found.assets,
         site: found.assets["website-generator"]?.content ?? {},
         logo: chosenLogo,
         theme: {
