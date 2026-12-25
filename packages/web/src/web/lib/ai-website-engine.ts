@@ -1094,7 +1094,7 @@ export function generateCreativeWebsite(opts: {
     },
     announcement: `${name} · Serving ${location} · Transparent pricing on this page`,
     hero: {
-      eyebrow: `${location} · For ${clip(customer, 48)}`,
+      eyebrow: `${location} · For ${clip(customer.split(",")[0] || customer, 42)}`,
       headline,
       subheadline: `${/[.!?]$/.test(offer) ? clip(offer, 160) : `${clip(offer, 158)}.`} See packages and a starting estimate below, then send a note when you are ready.`,
       cta: appType === "booking-scheduler" ? "Plan a booking" : appType === "product-configurator" ? "Build an order" : "See a starting quote",
@@ -1183,10 +1183,10 @@ export function generateCreativeWebsite(opts: {
 function rewriteHeroTone(site: CreativeSiteData, instruction: string, name: string) {
   const lower = instruction.toLowerCase();
   const ctx = site.businessContext;
-  const customer = ctx ? customerLabel(ctx) : "customers";
+  const customer = (ctx ? customerLabel(ctx) : "customers").split(",")[0]!.trim();
   const location = ctx ? locationLabel(ctx) : "";
   if (/warm|personal|friendly|kind|human/.test(lower)) {
-    site.hero.headline = `${name}, made personal for ${clip(customer, 40)}`;
+    site.hero.headline = `${name}, made personal for ${customer}`;
     site.hero.subheadline = `A warmer welcome from ${name}${location ? ` in ${location}` : ""}. See the packages, check a starting price, and reach out when it feels right.`;
     site.hero.cta = "Say hello";
   } else if (/professional|formal|corporate|serious/.test(lower)) {
@@ -1240,7 +1240,11 @@ function applyHoursInstruction(site: CreativeSiteData, instruction: string) {
   const hours =
     hoursMatch?.[1]?.trim() ||
     hoursMatch?.[2]?.trim() ||
-    (/weekend/.test(instruction.toLowerCase()) ? "Open weekends by appointment, with weekday windows available on request." : "");
+    (/saturday|sunday|weekend/.test(instruction.toLowerCase())
+      ? instruction.replace(/^.*?(saturday|sunday|weekend)/i, "$1").trim()
+      : "");
+  if (!hours) return;
+  hours = hours.replace(/\bhours?\b/gi, "").replace(/\s+/g, " ").trim();
   if (!hours) return;
   site.hours = hours;
   if (site.businessContext) site.businessContext.hours = hours;
