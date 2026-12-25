@@ -509,12 +509,27 @@ function customerLabel(ctx: WebsiteBusinessContext): string {
 }
 
 function offerLabel(ctx: WebsiteBusinessContext, prompt?: string): string {
-  return (
-    prompt?.trim() ||
-    ctx.plan?.solution?.trim() ||
-    ctx.idea?.trim() ||
-    ctx.ideaCard?.summary?.trim() ||
-    `${ctx.businessName} services`
+  const candidates = [prompt, ctx.idea, ctx.ideaCard?.summary, ctx.plan?.solution, ctx.plan?.executiveSummary];
+  for (const candidate of candidates) {
+    const text = candidate?.trim();
+    if (text && !looksGenericCopy(text)) return text;
+  }
+  return `${ctx.businessName} services`;
+}
+
+export function defaultPricingForContext(ctx: WebsiteBusinessContext): { item: string; price: string; note: string }[] {
+  const category = detectBusinessCategory(ctx);
+  return industryServices(category, ctx.businessName, locationLabel(ctx), customerLabel(ctx)).map((svc) => ({
+    item: svc.title,
+    price: svc.price,
+    note: svc.description,
+  }));
+}
+
+function looksGenericCopy(text: string | undefined): boolean {
+  if (!text) return true;
+  return /built for results|priced for clarity|speed, clarity, and results|book online in under 2 minutes|streamlined, high-margin|effortless, high-craft|transparent flat pricing|launch consult|monthly launch partner|full launch sprint|starter launch pack|growth membership/i.test(
+    text,
   );
 }
 
@@ -742,7 +757,9 @@ function industryServices(category: BusinessCategory, name: string, location: st
 function servicesFromContext(ctx: WebsiteBusinessContext, category: BusinessCategory, prompt?: string) {
   const location = locationLabel(ctx);
   const customer = customerLabel(ctx);
-  const planPricing = ctx.plan?.pricing?.filter((p) => p.item && p.price) ?? [];
+  const planPricing = (ctx.plan?.pricing?.filter((p) => p.item && p.price) ?? []).filter(
+    (p) => !looksGenericCopy(`${p.item} ${p.note ?? ""}`),
+  );
   if (planPricing.length) {
     return planPricing.slice(0, 6).map((tier, idx) => ({
       title: tier.item,
@@ -1049,13 +1066,19 @@ export function generateCreativeWebsite(opts: {
     location,
   });
   const theme = resolveTheme(ctx, vibe);
-  const tagline = ctx.brand?.taglines?.[0];
+  const tagline = ctx.brand?.taglines?.find((t) => t && !looksGenericCopy(t));
+  const specificMessage = ctx.brand?.keyMessages?.find((m) => m && !looksGenericCopy(m));
+  const specificAdvantage = !looksGenericCopy(ctx.plan?.advantage) ? ctx.plan?.advantage : "";
+  const specificSolution = !looksGenericCopy(ctx.plan?.solution) ? ctx.plan?.solution : "";
   const valueProp =
-    ctx.brand?.keyMessages?.[0] ||
-    ctx.plan?.advantage ||
-    ctx.plan?.solution ||
+    specificMessage ||
+    specificAdvantage ||
+    specificSolution ||
     `${name} helps ${customer} in ${location} with ${clip(offer, 90)}.`;
-  const headline = tagline && tagline.length < 80 ? tagline : `${name} for ${clip(customer, 42)} in ${clip(location, 32)}`;
+  const headline =
+    tagline && tagline.length < 80 && !tagline.toLowerCase().startsWith(`${name.toLowerCase()}:`)
+      ? tagline
+      : `${name} in ${clip(location, 32)}`;
   const prevHistory = opts.existingHistory ?? opts.existingSite?.iterationHistory ?? [];
   const nextVersionNum = prevHistory.length + 1;
 
