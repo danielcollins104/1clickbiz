@@ -12,8 +12,10 @@ import {
   type GeneratedLogoConcept,
 } from "../lib/ai-logo-engine";
 import {
+  collectWebsiteContext,
   generateCreativeWebsite,
   iterateCreativeWebsite,
+  siteNeedsUpgrade,
   type CreativeSiteData,
 } from "../lib/ai-website-engine";
 import type { Intake } from "../../api/database/schema";
@@ -168,14 +170,6 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
   const customer = intake.customer || "High-intent local and online customers";
   const idea = intake.idea || `${name} — Modern AI-Powered Business`;
   const initialIdeas = buildThreeProvenIdeas(intake.interests || intake.skills || name, idea, intake);
-  const initialWebsite = generateCreativeWebsite({
-    businessName: name,
-    location,
-    customer,
-    prompt: idea,
-    vibe: "neo-brutalist",
-    appType: "quote-calculator",
-  });
 
   const contents: Record<string, Record<string, any>> = {
     "idea-wizard": {
@@ -203,9 +197,9 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
         { name: "Generic DIY Platforms", note: "Overwhelming for busy customers who want a done-for-you result." },
       ],
       pricing: [
-        { item: "Starter Package", price: "$99", note: "Fast entry point for first-time buyers" },
-        { item: "Growth Membership", price: "$199/mo", note: "Core recurring revenue engine" },
-        { item: "VIP Concierge Tier", price: "$499", note: "Full white-glove execution" },
+        { item: "Launch consult", price: "$149", note: "A working session that maps the offer, site, and first customer plan" },
+        { item: "Monthly launch partner", price: "$399/mo", note: "Ongoing help shipping the site, outreach, and weekly follow-up" },
+        { item: "Full launch sprint", price: "$1,200", note: "A complete done-with-you launch across brand, site, and first outreach" },
       ],
       marketing: [
         `Share your live /sites/${slug} landing page in local community groups and social bios`,
@@ -288,7 +282,7 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
       chosen: 0,
       concepts: buildInitialLogoConcepts(name, idea),
     },
-    "website-generator": initialWebsite,
+    "website-generator": {},
     "ad-generator": {
       ads: [
         { platform: "Instagram / Facebook", angle: "Problem → Solution", headline: `Tired of the old way? Meet ${name}.`, primaryText: idea, cta: "Learn More", audience: customer },
@@ -332,6 +326,19 @@ function buildDefaultAssets(name: string, slug: string, intake: Intake) {
       ],
     },
   };
+
+  contents["website-generator"] = generateCreativeWebsite({
+    businessName: name,
+    location,
+    customer,
+    prompt: idea,
+    autoSelect: true,
+    context: collectWebsiteContext({
+      name,
+      intake,
+      assets: Object.fromEntries(Object.entries(contents).map(([tool, content]) => [tool, { content }])),
+    }),
+  }) as any;
 
   return Object.fromEntries(
     TOOLS.map((t) => [
@@ -383,15 +390,20 @@ function getLocalBusinesses(): StoredLocalBusiness[] {
           }
 
           const siteContent = b.assets?.["website-generator"]?.content as Partial<CreativeSiteData> | undefined;
-          if (!siteContent || !siteContent.interactiveApp || !siteContent.bentoFeatures) {
+          if (!siteContent || siteNeedsUpgrade(siteContent)) {
+            const context = collectWebsiteContext({
+              name: b.name,
+              intake: b.intake,
+              assets: b.assets,
+            });
             const upgradedSite = generateCreativeWebsite({
               businessName: b.name,
               location: b.intake?.location,
               customer: b.intake?.customer,
               prompt: b.intake?.idea || `${b.name} interactive web app`,
-              vibe: siteContent?.vibe || "neo-brutalist",
-              appType: "quote-calculator",
+              context,
               existingSite: siteContent,
+              autoSelect: true,
             });
             if (!b.assets) b.assets = {};
             b.assets["website-generator"] = {
@@ -803,16 +815,17 @@ export function useRegenerate() {
           saveLocalLogoConcepts(b.id, nextConcepts, 0);
         } else if (input.tool === "website-generator") {
           const curSite = (b.assets["website-generator"]?.content ?? {}) as CreativeSiteData;
+          const context = collectWebsiteContext({ name: b.name, intake: b.intake, assets: b.assets });
           const nextSite = input.instruction
-            ? iterateCreativeWebsite(curSite, b.name, input.instruction)
+            ? iterateCreativeWebsite(curSite, b.name, input.instruction, context)
             : generateCreativeWebsite({
                 businessName: b.name,
                 location: b.intake.location,
                 customer: b.intake.customer,
                 prompt: b.intake.idea,
-                vibe: curSite.vibe || "neo-brutalist",
-                appType: curSite.interactiveApp?.type || "quote-calculator",
+                context,
                 existingSite: curSite,
+                autoSelect: true,
               });
           saveLocalWebsiteData(b.id, nextSite);
         }
@@ -1250,9 +1263,12 @@ export function useSite(slug: string) {
         id: found.id,
         name: found.name,
         slug: found.slug,
+        tagline: "",
         location: found.intake?.location,
         customer: found.intake?.customer,
         idea: found.intake?.idea,
+        intake: found.intake,
+        assets: found.assets,
         site: found.assets["website-generator"]?.content ?? {},
         logo: chosenLogo,
         theme: {
