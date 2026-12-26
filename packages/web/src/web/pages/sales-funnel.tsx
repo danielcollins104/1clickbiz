@@ -219,8 +219,10 @@ export default function SalesFunnelPage() {
           setIsCheckingOut(false);
           if (res.url) {
             window.location.href = res.url;
-          } else {
+          } else if (res.alreadyOwned) {
             navigate("/dashboard?checkout=success");
+          } else {
+            setSubError("Could not start automated checkout. Payment was not verified.");
           }
         },
         onError: (e) => {

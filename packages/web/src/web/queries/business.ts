@@ -21,6 +21,41 @@ import type { Intake } from "../../api/database/schema";
 const LOCAL_BIZ_KEY = "1cb_local_businesses";
 const LOCAL_LEADS_KEY = "1cb_local_leads";
 
+const LOCKED_ACCESS = {
+  tools: [] as string[],
+  plans: [] as {
+    planId: string;
+    status: string;
+    canceling: boolean;
+    currentPeriodEnd?: number | null;
+    periodEnd?: number | null;
+    monthly?: number;
+  }[],
+  generations: null as { granted: number; remaining: number; used?: number } | null,
+};
+
+async function readJsonResponse(res: Response) {
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    throw new Error("The billing API returned a non-JSON response.");
+  }
+  return res.json();
+}
+
+async function fetchVerifiedAccess(customerId: string | undefined) {
+  if (!customerId) return null;
+  const res = await fetch("/api/access", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ customerId }),
+  });
+  const contentType = res.headers.get("content-type") || "";
+  if (!res.ok || !contentType.includes("application/json")) return null;
+  const data = await res.json();
+  if (!data || !Array.isArray(data.tools) || !Array.isArray(data.plans)) return null;
+  return data;
+}
+
 export interface ProvenBusinessIdea {
   title: string;
   summary: string;
@@ -640,23 +675,18 @@ export function useAccess() {
     enabled: !!session,
     queryFn: async (ctx) => {
       try {
-        const res = await opts.queryFn(ctx);
-        if (res && Array.isArray(res.tools) && res.tools.length > 0) return res;
+        const verified = await fetchVerifiedAccess(session?.user?.id);
+        if (verified) return verified;
       } catch (err) {
-        console.warn("[useAccess] remote fetch failed, unlocking local bundle:", err);
+        console.warn("[useAccess] worker access check failed:", err);
       }
-      return {
-        tools: TOOLS.map((t) => t.slug),
-        plans: [
-          {
-            planId: "phase_1_launch",
-            status: "active",
-            canceling: false,
-            currentPeriodEnd: Date.now() + 30 * 24 * 60 * 60 * 1000,
-          },
-        ],
-        generations: { granted: 500, remaining: 500, used: 0 },
-      };
+      try {
+        const res = await opts.queryFn(ctx);
+        if (res && Array.isArray(res.tools) && Array.isArray(res.plans)) return res;
+      } catch (err) {
+        console.warn("[useAccess] remote fetch failed, keeping paid tools locked:", err);
+      }
+      return LOCKED_ACCESS;
     },
   });
 }
@@ -1073,70 +1103,49 @@ export function useRemoveLead() {
 }
 
 /* Billing */
-const LOCAL_SUB_KEY = "1cb_local_subscription";
-
 export function useCheckout() {
-  const qc = useQueryClient();
   const { data: session } = useSession();
   const baseOpts = orpc.billing.checkout.mutationOptions();
   return useMutation({
     ...baseOpts,
     mutationFn: async (input: { slugs: string[] }, ctx) => {
-      // 1. Try Cloudflare Worker live Stripe + Autumn checkout endpoint (/api/checkout)
+      if (!session?.user?.id) {
+        throw new Error("Sign in before starting checkout.");
+      }
+
       try {
         const workerRes = await fetch("/api/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             slugs: input.slugs,
-            customerId: session?.user?.id,
-            email: session?.user?.email,
-            name: session?.user?.name,
+            customerId: session.user.id,
+            email: session.user.email,
+            name: session.user.name,
           }),
         });
-        if (workerRes.ok) {
-          const data = await workerRes.json();
-          if (data?.url) {
-            return { url: data.url as string, alreadyOwned: false };
-          }
+        const data = await readJsonResponse(workerRes);
+        if (workerRes.ok && data?.url) {
+          return { url: data.url as string, alreadyOwned: false };
+        }
+        if (workerRes.ok && data?.alreadyOwned) {
+          return { url: null, alreadyOwned: true };
         }
       } catch (workerErr) {
         console.warn("[useCheckout] /api/checkout worker call failed:", workerErr);
       }
 
-      // 2. Try standard oRPC backend checkout
       try {
         if (baseOpts.mutationFn) {
-          return await baseOpts.mutationFn(input, ctx);
+          const remote = await baseOpts.mutationFn(input, ctx);
+          if (remote?.url) return { url: remote.url, alreadyOwned: false };
+          if (remote?.alreadyOwned) return { url: null, alreadyOwned: true };
         }
       } catch (err) {
-        console.warn("[useCheckout] remote checkout unavailable, activating local subscription:", err);
+        console.warn("[useCheckout] remote checkout unavailable:", err);
       }
-      const slugs = Array.isArray(input.slugs) && input.slugs.length > 0 ? input.slugs : ["phase-1-launch"];
-      const hasBundle = slugs.includes("phase-1-launch");
-      const tools = hasBundle ? TOOLS.map((t) => t.slug) : slugs;
-      const plans = hasBundle
-        ? [{ planId: "phase_1_launch", status: "active", canceling: false, periodEnd: Date.now() + 30 * 24 * 60 * 60 * 1000, monthly: 99 }]
-        : slugs.map((s) => ({
-            planId: `tool_${s.replace(/-/g, "_")}`,
-            status: "active",
-            canceling: false,
-            periodEnd: Date.now() + 30 * 24 * 60 * 60 * 1000,
-            monthly: TOOLS.find((t) => t.slug === s)?.price ?? 15,
-          }));
-      const subData = {
-        tools,
-        plans,
-        generations: { granted: hasBundle ? 500 : slugs.length * 60, remaining: hasBundle ? 500 : slugs.length * 60 },
-      };
-      try {
-        localStorage.setItem(LOCAL_SUB_KEY, JSON.stringify(subData));
-      } catch {
-        // ignore storage errors
-      }
-      qc.setQueryData(orpc.billing.access.queryKey(), subData as any);
-      qc.invalidateQueries({ queryKey: orpc.billing.access.key() });
-      return { url: null, alreadyOwned: false };
+
+      throw new Error("Checkout couldn't start. Payment was not verified.");
     },
   });
 }
@@ -1154,18 +1163,18 @@ export function usePortal() {
           body: JSON.stringify({ customerId: session?.user?.id }),
         });
         if (workerRes.ok) {
-          const data = await workerRes.json();
+          const data = await readJsonResponse(workerRes);
           if (data?.url) return { url: data.url as string };
         }
       } catch {
-        // Ignore worker error
+        // Try the oRPC billing portal next
       }
       try {
         if (baseOpts.mutationFn) return await baseOpts.mutationFn(input, ctx);
-      } catch {
-        // Fallback on static host
+      } catch (err) {
+        throw new Error(errorMessage(err, "Could not open the billing portal."));
       }
-      return { url: "/subscribe" };
+      throw new Error("Could not open the billing portal.");
     },
   });
 }
@@ -1196,6 +1205,7 @@ export function useDropSingles() {
 
 export function useRefreshAccess() {
   const qc = useQueryClient();
+  const { data: session } = useSession();
   const baseOpts = orpc.billing.refresh.mutationOptions({
     onSuccess: (data) => qc.setQueryData(orpc.billing.access.queryKey(), data),
   });
@@ -1203,25 +1213,23 @@ export function useRefreshAccess() {
     ...baseOpts,
     mutationFn: async (input: Record<string, never>, ctx) => {
       try {
-        if (baseOpts.mutationFn) return await baseOpts.mutationFn(input, ctx);
-      } catch {
-        // Fallback on static host
+        const verified = await fetchVerifiedAccess(session?.user?.id);
+        if (verified) {
+          qc.setQueryData(orpc.billing.access.queryKey(), verified);
+          return verified;
+        }
+      } catch (err) {
+        console.warn("[useRefreshAccess] worker access check failed:", err);
       }
-      const fallback = {
-        tools: TOOLS.map((t) => t.slug),
-        plans: [
-          {
-            planId: "phase_1_launch",
-            status: "active",
-            canceling: false,
-            periodEnd: Date.now() + 30 * 24 * 60 * 60 * 1000,
-            monthly: 99,
-          },
-        ],
-        generations: { granted: 500, remaining: 500 },
-      };
-      qc.setQueryData(orpc.billing.access.queryKey(), fallback);
-      return fallback;
+      try {
+        if (baseOpts.mutationFn) {
+          const remote = await baseOpts.mutationFn(input, ctx);
+          if (remote && Array.isArray(remote.tools)) return remote;
+        }
+      } catch (err) {
+        throw new Error(errorMessage(err, "Payment could not be verified. Paid tools stay locked."));
+      }
+      throw new Error("Payment could not be verified. Paid tools stay locked.");
     },
   });
 }

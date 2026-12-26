@@ -186,14 +186,21 @@ export default function DashboardPage() {
   const [copiedDm, setCopiedDm] = useState(false);
   const justPaid = params.get("checkout") === "success";
   const tried = useRef(0);
+  const [confirmFailed, setConfirmFailed] = useState(false);
 
   const bizId = Number(params.get("b")) || list?.[0]?.id;
   const { data, isLoading: bizLoading } = useBusiness(bizId);
 
   useEffect(() => {
     if (!justPaid || refresh.isPending) return;
-    if (tried.current >= 4) return;
-    if (tried.current > 0 && (access?.tools.length ?? 0) > 0) return;
+    if ((access?.tools.length ?? 0) > 0) {
+      setConfirmFailed(false);
+      return;
+    }
+    if (tried.current >= 4) {
+      setConfirmFailed(true);
+      return;
+    }
     const t = setTimeout(() => {
       tried.current += 1;
       refresh.mutate({});
@@ -320,8 +327,18 @@ export default function DashboardPage() {
         {justPaid && (
           <div className="b3 hard mb-8 flex flex-wrap items-center justify-between gap-4 bg-mint p-4">
             <p className="flex items-center gap-2 font-extrabold">
-              {owned.size ? <Check className="h-5 w-5" strokeWidth={4} /> : <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} />}
-              {owned.size ? `Payment received. ${owned.size} tool${owned.size === 1 ? "" : "s"} unlocked.` : "Confirming your payment…"}
+              {owned.size ? (
+                <Check className="h-5 w-5" strokeWidth={4} />
+              ) : refresh.isError || confirmFailed ? (
+                <Lock className="h-5 w-5" strokeWidth={3} />
+              ) : (
+                <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} />
+              )}
+              {owned.size
+                ? `Payment received. ${owned.size} tool${owned.size === 1 ? "" : "s"} unlocked.`
+                : refresh.isError || confirmFailed
+                  ? "Payment could not be verified. Paid tools stay locked."
+                  : "Confirming your payment…"}
             </p>
             {owned.size > 0 && !list?.length && (
               <Link to="/start" className="btn btn-sm">Start the intake <ArrowUpRight className="h-4 w-4" strokeWidth={3} /></Link>

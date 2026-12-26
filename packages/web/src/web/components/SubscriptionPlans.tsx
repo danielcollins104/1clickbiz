@@ -104,8 +104,10 @@ export function SubscriptionPlans({ compact = false }: { compact?: boolean }) {
           setStartingTier(null);
           if (res.url) {
             window.location.href = res.url;
-          } else {
+          } else if (res.alreadyOwned) {
             navigate("/dashboard?checkout=success");
+          } else {
+            setSubError("Checkout couldn't start. Payment was not verified.");
           }
         },
         onError: (e) => {
