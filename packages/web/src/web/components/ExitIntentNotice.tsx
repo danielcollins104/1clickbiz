@@ -1,10 +1,34 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Sparkles, X, ArrowRight, Zap, ShieldCheck } from "lucide-react";
 import { useQuickStart } from "../context/QuickStartContext";
+import { useCart } from "../lib/cart";
+
+const PURCHASE_FLOW_PATHS = new Set([
+  "/cart",
+  "/subscribe",
+  "/pricing",
+  "/shop",
+  "/funnel",
+  "/sales",
+]);
+
+function isPurchaseFlowPath(location: string) {
+  if (PURCHASE_FLOW_PATHS.has(location)) return true;
+  if (location.startsWith("/product/")) return true;
+  return false;
+}
 
 export function ExitIntentNotice() {
   const [visible, setVisible] = useState(false);
   const { openQuickStart } = useQuickStart();
+  const { count, open: cartOpen } = useCart();
+  const [location] = useLocation();
+
+  // Hide while any package is selected or the user is in package selection / checkout.
+  // Do not mark the notice as dismissed, so it can return if they go back to browsing.
+  const suppressForPurchase =
+    cartOpen || count > 0 || isPurchaseFlowPath(location);
 
   useEffect(() => {
     // Check if dismissed previously in this session
@@ -37,7 +61,7 @@ export function ExitIntentNotice() {
     sessionStorage.setItem("exit_intent_notice_dismissed", "true");
   };
 
-  if (!visible) return null;
+  if (!visible || suppressForPurchase) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-50 max-w-md animate-in slide-in-from-bottom duration-300">
