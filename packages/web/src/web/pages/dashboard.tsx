@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { ArrowRight, ArrowUpRight, Check, Compass, ExternalLink, Globe, Layers, LayoutGrid, Loader2, Lock, MessageSquare, Pencil, Plus, RefreshCw, Sparkles, X, Zap } from "lucide-react";
+import { ArrowUpRight, Check, Compass, ExternalLink, Globe, Layers, LayoutGrid, Loader2, Lock, MessageSquare, Pencil, Plus, RefreshCw, Sparkles, X, Zap } from "lucide-react";
 import { Onboarding } from "../components/onboarding";
 import { useUpdateOnboarding } from "../queries/launch";
 import { PageLoader } from "../components/protected-route";
 import { ProductIcon } from "../components/product-art";
 import { STATUS, TOOLS, type Img } from "../lib/tools";
-import { money } from "../lib/format";
+import { canUseTool } from "../lib/access";
 import { useCart } from "../lib/cart";
 import {
   errorMessage,
@@ -107,7 +107,7 @@ const LAUNCH_PHASES = [
     subtitle: "Check off your legal setup, apply for grants, manage incoming customer inquiries in your CRM, and ask Solomon™ how to grow your income daily.",
     nextHint: "🎉 Goal Reached: Your Business Is Live & Built for Financial Independence!",
     bg: "bg-paper",
-    slugs: ["launch-checklist", "funding-finder", "customer-crm", "ai-advisor"],
+    slugs: ["launch-checklist", "funding-finder", "ai-advisor"],
   },
 ];
 
@@ -210,7 +210,7 @@ export default function DashboardPage() {
 
   if (accessLoading || listLoading) return <PageLoader label="Loading your dashboard" />;
 
-  const owned = new Set(access?.tools ?? []);
+  const owned = new Set(TOOLS.filter((t) => canUseTool(t.slug, access)).map((t) => t.slug));
   const gens = access?.generations;
   const firstName = session?.user.name?.split(" ")[0];
 
@@ -219,9 +219,10 @@ export default function DashboardPage() {
   const doneCount = ownedTools.filter((t) => assets[t.slug]?.status === "done").length;
   const building = data?.running || ownedTools.some((t) => assets[t.slug]?.status === "running");
   const siteReady = assets["website-generator"]?.status === "done";
-  const activePlans = (access?.plans ?? []).filter((p) => p.status === "active");
+  const activePlans = (access?.plans ?? []).filter((p: { status: string }) => p.status === "active");
   const redundantSingles =
-    activePlans.some((p) => p.planId === "phase_1_launch") && activePlans.some((p) => p.planId.startsWith("tool_") && !p.canceling);
+    activePlans.some((p: { planId: string }) => p.planId === "phase_1_launch" || p.planId === "launch_pass") &&
+    activePlans.some((p: { planId: string; canceling?: boolean }) => p.planId.startsWith("tool_") && !p.canceling);
 
   const renderToolCard = (t: (typeof TOOLS)[number]) => {
     const locked = !owned.has(t.slug);
@@ -275,7 +276,7 @@ export default function DashboardPage() {
           <div className="mt-4 pt-3 border-t-2 border-dashed border-ink/20 flex items-center justify-between text-xs font-black uppercase">
             {locked ? (
               <>
-                <span>{money(t.price)}/mo</span>
+                <span>Launch Pass · $49</span>
                 <span className="flex items-center gap-1">Unlock <ArrowUpRight className="h-4 w-4" strokeWidth={3} /></span>
               </>
             ) : (
@@ -441,7 +442,7 @@ export default function DashboardPage() {
                     rebuild.mutate({ id: data.business.id }, { onError: (e) => setRebuildError(errorMessage(e)) });
                   }}
                 >
-                  <RefreshCw className={`h-4 w-4 ${rebuild.isPending ? "animate-spin" : ""}`} strokeWidth={3} /> Regenerate All 13
+                  <RefreshCw className={`h-4 w-4 ${rebuild.isPending ? "animate-spin" : ""}`} strokeWidth={3} /> Regenerate all
                 </button>
               </>
             )}
@@ -470,7 +471,7 @@ export default function DashboardPage() {
                   {typeof window !== "undefined" ? window.location.origin : ""}/sites/<span className="text-blue-700 bg-sun/40 px-1 border border-ink/40 font-bold">{data.business.slug}</span>
                 </p>
                 <p className="text-xs font-semibold text-muted mt-0.5">
-                  Share this link on social media or with clients—every contact form inquiry goes straight into Tool #12 (Customer CRM).
+                  Share this link on social media or with clients—every contact form inquiry lands in your lead inbox.
                 </p>
               </div>
             </div>
@@ -759,11 +760,11 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div>
-                <h2 className="display text-4xl md:text-5xl">No active subscription yet.</h2>
-                <p className="mt-3 max-w-xl font-bold">Subscribe to an individual AI engine, or unlock all 13 with the Phase 1 All-Access Pass, and your workspace opens right here.</p>
+                <h2 className="display text-4xl md:text-5xl">Start with a free preview.</h2>
+                <p className="mt-3 max-w-xl font-bold">Answer 8 questions to preview your website, brand, and business plan outline. Pay $49 once when you want exports, live grants, and publishing.</p>
                 <div className="mt-6 flex flex-wrap gap-4">
-                  <Link to="/subscribe" className="btn"><Zap className="h-5 w-5" strokeWidth={3} /> Subscribe All-Access · $99/mo</Link>
-                  <Link to="/pricing" className="btn btn-quiet">Compare Subscription Plans</Link>
+                  <Link to="/start" className="btn"><Zap className="h-5 w-5" strokeWidth={3} /> Start free preview</Link>
+                  <Link to="/pricing" className="btn btn-quiet">See Launch Pass · $49</Link>
                 </div>
               </div>
             )}
@@ -775,7 +776,7 @@ export default function DashboardPage() {
           <div id="phase-tools" className="mt-10">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-muted">Your 13 AI Business Engines</p>
+                <p className="text-xs font-black uppercase tracking-widest text-muted">Your launch engines</p>
                 <h2 className="display text-3xl md:text-4xl">Click any tool in order to review &amp; customize</h2>
               </div>
               <div className="inline-flex border-[2.5px] border-ink bg-cream p-1 self-start">
@@ -795,7 +796,7 @@ export default function DashboardPage() {
                     viewMode === "grid" ? "bg-ink text-sun" : "text-ink hover:bg-paper"
                   }`}
                 >
-                  <LayoutGrid className="h-3.5 w-3.5" /> All 13 Tools Grid
+                  <LayoutGrid className="h-3.5 w-3.5" /> All tools grid
                 </button>
               </div>
             </div>

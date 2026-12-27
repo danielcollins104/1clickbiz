@@ -8,7 +8,6 @@ import {
   Check,
   ArrowRight,
   ShieldCheck,
-  Lock,
   Layers,
   MapPin,
   Clock,
@@ -17,7 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useQuickStart } from "../context/QuickStartContext";
-import { useAccess, useCreateBusiness, useSession, errorMessage } from "../queries/business";
+import { useCreateBusiness, useSession, errorMessage } from "../queries/business";
 import { useFirebase } from "../context/FirebaseContext";
 import type { Intake } from "../../api/database/schema";
 
@@ -157,7 +156,6 @@ export function QuickStartModal() {
   const { isOpen, closeQuickStart, initialPresetId } = useQuickStart();
   const [, navigate] = useLocation();
   const { data: session } = useSession();
-  const { data: access } = useAccess();
   const { user: firebaseUser, signInWithGoogle, saveBusiness } = useFirebase();
   const createBusiness = useCreateBusiness();
 
@@ -212,15 +210,13 @@ export function QuickStartModal() {
   if (!isOpen) return null;
 
   const currentIntake = activeTab === "presets" ? selectedPreset.intake : customForm;
-  const hasUnlockedTools = (access?.tools?.length ?? 0) > 0;
-
   const handleLaunch = async () => {
     setError(null);
     setIsSubmitting(true);
 
     try {
-      // 1. If user is signed in and owns tools, execute pipeline creation!
-      if (session && hasUnlockedTools) {
+      // Signed-in founders can run the free preview without a paid plan.
+      if (session) {
         setLaunchStepText("Spinning up AI business pipeline...");
         const result = await createBusiness.mutateAsync(currentIntake);
 
@@ -249,19 +245,7 @@ export function QuickStartModal() {
         return;
       }
 
-      // 2. If user is signed in but has no tools unlocked:
-      if (session && !hasUnlockedTools) {
-        localStorage.setItem("1cb_pending_quick_start", JSON.stringify(currentIntake));
-        setLaunchStepText("Preparing Phase 1 Launch Bundle...");
-        setTimeout(() => {
-          setIsSubmitting(false);
-          closeQuickStart();
-          navigate("/product/phase-1-launch");
-        }, 500);
-        return;
-      }
-
-      // 3. User is not signed in:
+      // User is not signed in:
       localStorage.setItem("1cb_pending_quick_start", JSON.stringify(currentIntake));
       setLaunchStepText("Redirecting to sign in & claim business...");
       setTimeout(() => {
@@ -633,7 +617,7 @@ export function QuickStartModal() {
                   <div className="mt-5 pt-4 border-t border-ink/20">
                     <p className="text-xs font-black uppercase tracking-wider text-muted mb-2.5 flex items-center gap-1.5">
                       <Layers className="h-4 w-4 text-ink" />
-                      <span>Automated Launch Pipeline (All 13 AI Engines Queue Instantly):</span>
+                      <span>Free preview pipeline (plan, brand, logo, and website):</span>
                     </p>
                     <div className="flex flex-wrap gap-1.5 sm:gap-2 text-xs font-bold">
                       {[
@@ -687,18 +671,10 @@ export function QuickStartModal() {
                 </span>
               </div>
             )}
-            {session && !hasUnlockedTools && (
-              <div className="flex items-center gap-2">
-                <span className="chip bg-sun text-ink text-xs font-extrabold">
-                  <Lock className="h-3 w-3 inline mr-1" />
-                  Phase 1 Bundle Unlocks Pipeline
-                </span>
-              </div>
-            )}
-            {session && hasUnlockedTools && (
+            {session && (
               <div className="flex items-center gap-2 text-xs font-bold text-ink">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Account ready · Instant generation authorized</span>
+                <span>Free preview ready · Launch Pass unlocks exports</span>
               </div>
             )}
           </div>
@@ -728,11 +704,7 @@ export function QuickStartModal() {
                 <>
                   <Rocket className="h-4 w-4 sm:h-5 sm:w-5 fill-ink shrink-0" />
                   <span>
-                    {session && hasUnlockedTools
-                      ? "Launch Business (1-Click)"
-                      : session && !hasUnlockedTools
-                      ? "Get Phase 1 Bundle & Launch"
-                      : "Generate My Business Now"}
+                    {session ? "Preview my business" : "Generate My Business Now"}
                   </span>
                   <ArrowRight className="h-4 w-4 stroke-[3] shrink-0" />
                 </>

@@ -1,8 +1,11 @@
-import { BUNDLE_SLUG, PRODUCTS, type Product } from "../../api/catalog";
+import { PRODUCTS, isHiddenEngine, type Product } from "../../api/catalog";
 
-/** The 13 Phase 1 tools in catalogue order (01 → 13). */
-export const TOOLS: Product[] = PRODUCTS.filter((p) => p.slug !== BUNDLE_SLUG).sort((a, b) => a.num.localeCompare(b.num));
-export const toolBySlug = (slug: string) => TOOLS.find((t) => t.slug === slug);
+/** Visible launch tools in catalogue order. Hidden engines stay in PRODUCTS but off the main directory. */
+export const TOOLS: Product[] = PRODUCTS.filter((p) => p.category !== "Bundle" && !isHiddenEngine(p.slug)).sort((a, b) =>
+  a.num.localeCompare(b.num),
+);
+export const toolBySlug = (slug: string) =>
+  PRODUCTS.find((t) => t.slug === slug && t.category !== "Bundle") ?? TOOLS.find((t) => t.slug === slug);
 
 export type Img = { key: string; url?: string } | null | undefined;
 

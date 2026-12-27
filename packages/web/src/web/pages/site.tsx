@@ -20,7 +20,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useGoogleFonts } from "../components/viewers/design";
 import type { Img } from "../lib/tools";
-import { errorMessage, saveLocalWebsiteData, useSite, useSubmitLead } from "../queries/business";
+import { errorMessage, saveLocalWebsiteData, useAccess, useSite, useSubmitLead } from "../queries/business";
+import { canExportOrPublish } from "../lib/access";
 import {
   INTERACTIVE_APP_TEMPLATES,
   QUICK_ITERATION_PROMPTS,
@@ -46,6 +47,8 @@ export default function SitePage({ slug }: { slug: string }) {
   const isEmbed = params.get("embed") === "1";
 
   const { data, isLoading, error } = useSite(slug);
+  const { data: access } = useAccess();
+  const paid = canExportOrPublish(access);
   const submit = useSubmitLead();
   useGoogleFonts([data?.theme.headingFont, data?.theme.bodyFont, "Space Grotesk", "Plus Jakarta Sans"]);
 
@@ -626,7 +629,15 @@ export default function SitePage({ slug }: { slug: string }) {
               )}
 
               {/* TAB 3: FREE HOSTING & CUSTOM DOMAIN PUBLISHER */}
-              {activeStudioTab === "publish" && (
+              {activeStudioTab === "publish" && !paid && (
+                <div className="b3 hard bg-sun p-5 space-y-3">
+                  <p className="text-xs font-black uppercase tracking-wider">Free preview</p>
+                  <h3 className="display text-3xl">Publishing and export unlock with Launch Pass</h3>
+                  <p className="text-sm font-bold">You can preview the generated website now. Pay $49 once to publish, export HTML, and keep the site live for 30 days.</p>
+                  <a href="/pricing" className="btn btn-yellow">Get Launch Pass · $49 once</a>
+                </div>
+              )}
+              {activeStudioTab === "publish" && paid && (
                 <div className="space-y-4">
                   <div className="b3 hard bg-mint p-4 md:p-5 text-ink space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">

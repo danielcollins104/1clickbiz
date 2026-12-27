@@ -1,6 +1,16 @@
 // Cloudflare Worker for 1clickbiz.app — API routes + SPA assets.
 // /api/* must never fall through to the SPA shell. Billing is verified with Autumn.
 
+const FREE_PREVIEW_SLUGS = [
+  "idea-wizard",
+  "name-generator",
+  "business-plan",
+  "brand-generator",
+  "color-font-system",
+  "logo-generation",
+  "website-generator",
+];
+
 const TOOL_SLUGS = [
   "idea-wizard",
   "ai-advisor",
@@ -14,14 +24,20 @@ const TOOL_SLUGS = [
   "website-generator",
   "social-generator",
   "launch-checklist",
-  "customer-crm",
   "cold-outreach",
-  "competitor-radar",
-  "seo-engine",
 ];
 
-const KNOWN_PLAN_IDS = new Set([
+const HIDDEN_ENGINE_SLUGS = ["customer-crm", "competitor-radar", "seo-engine"];
+
+const PAID_PLAN_IDS = new Set([
+  "launch_pass",
+  "keep_it_live_monthly",
+  "keep_it_live_annual",
   "phase_1_launch",
+]);
+
+const KNOWN_PLAN_IDS = new Set([
+  ...PAID_PLAN_IDS,
   "tool_launch_checklist",
   "tool_name_generator",
   "tool_color_font_system",
@@ -50,11 +66,15 @@ function featureIdFor(slug) {
   return slug.replace(/-/g, "_");
 }
 
-function planIdForSlug(slug) {
-  if (slug === "phase-1-launch" || slug === "phase_1_launch") return "phase_1_launch";
-  const candidate = "tool_" + slug.replace(/-/g, "_");
-  if (KNOWN_PLAN_IDS.has(candidate)) return candidate;
-  return "phase_1_launch";
+function planIdForSlug(slug, interval) {
+  if (slug === "launch-pass" || slug === "launch_pass" || slug === "phase-1-launch" || slug === "phase_1_launch") {
+    return "launch_pass";
+  }
+  if (slug === "keep-it-live-annual" || slug === "keep_it_live_annual") return "keep_it_live_annual";
+  if (slug === "keep-it-live" || slug === "keep_it_live_monthly") {
+    return interval === "year" ? "keep_it_live_annual" : "keep_it_live_monthly";
+  }
+  return null;
 }
 
 function getSecretKey(env) {
@@ -120,10 +140,13 @@ function accessFromCustomer(customer) {
   const activePlanIds = new Set(
     plans.filter((p) => p.status === "active" && p.planId).map((p) => p.planId)
   );
-  const bundleActive = activePlanIds.has("phase_1_launch");
-  const tools = bundleActive
+  const paidActive = [...activePlanIds].some((id) => PAID_PLAN_IDS.has(id));
+  const paidTools = paidActive
     ? [...TOOL_SLUGS]
-    : TOOL_SLUGS.filter((slug) => featureIdFor(slug) in flags || activePlanIds.has(planIdForSlug(slug)));
+    : TOOL_SLUGS.filter((slug) => featureIdFor(slug) in flags);
+  const tools = [...new Set([...FREE_PREVIEW_SLUGS, ...paidTools])].filter(
+    (slug) => !HIDDEN_ENGINE_SLUGS.includes(slug),
+  );
   const balances = customer?.balances && typeof customer.balances === "object" ? customer.balances : {};
   const gen = balances.generations;
   const generations = gen
@@ -192,10 +215,16 @@ async function handleCheckout(request, env, url) {
 
   const input = await parseBody(request);
   const slugs =
-    Array.isArray(input.slugs) && input.slugs.length > 0 ? input.slugs : ["phase-1-launch"];
+    Array.isArray(input.slugs) && input.slugs.length > 0 ? input.slugs : ["launch-pass"];
+  const interval = input.interval === "year" ? "year" : "month";
   const customerId = sanitizeCustomerId(input.customerId || input.userId || "");
   if (!customerId) {
     return jsonResponse({ error: "Sign in before starting checkout." }, 401);
+  }
+  const wantedPreview =
+    slugs.includes("launch-pass") || slugs.includes("phase-1-launch") ? ["launch-pass"] : [...new Set(slugs)];
+  if (!wantedPreview.length || wantedPreview.some((slug) => !planIdForSlug(slug, interval))) {
+    return jsonResponse({ error: "Choose Launch Pass or Keep It Live to check out." }, 400);
   }
   const email = input.email || undefined;
   const name = input.name || undefined;
@@ -214,8 +243,14 @@ async function handleCheckout(request, env, url) {
       .filter((p) => p.status === "active")
       .map((p) => p.planId)
   );
-  const wantedSlugs = slugs.includes("phase-1-launch") ? ["phase-1-launch"] : [...new Set(slugs)];
-  const planIds = [...new Set(wantedSlugs.map(planIdForSlug))].filter((id) => !owned.has(id));
+  const wantedSlugs =
+    slugs.includes("launch-pass") || slugs.includes("phase-1-launch") ? ["launch-pass"] : [...new Set(slugs)];
+  const planIds = [...new Set(wantedSlugs.map((slug) => planIdForSlug(slug, interval)).filter(Boolean))].filter(
+    (id) => !owned.has(id),
+  );
+  if (!planIds.length && wantedSlugs.some((slug) => !planIdForSlug(slug, interval))) {
+    return jsonResponse({ error: "Choose Launch Pass or Keep It Live to check out." }, 400);
+  }
   if (!planIds.length) {
     return jsonResponse({
       url: null,

@@ -90,13 +90,13 @@ export const SAMPLE_OUTPUTS: Record<string, SampleData> = {
   },
   "phase-1-launch": {
     title: "Phase 1 Complete Launch Suite",
-    badge: "All 13 Tools Bundled",
+    badge: "Launch Pass",
     subtitle: "Your answers feed tool to tool automatically: from raw idea all the way to live open business.",
     deliverables: [
       { label: "13 AI Engines Queue In Order", value: "Idea -> Name -> Plan -> Brand -> Logo -> Website -> Ads -> Social -> CRM" },
       { label: "Unified Brand Identity", value: "Every asset shares identical typography, color system, and magnetic voice." },
       { label: "500 AI Generations / Month", value: "Regenerate, tweak, or expand any copy or graphic whenever you want." },
-      { label: "Cost Comparison", value: "Buying tools separately = $214/mo. Phase 1 Bundle = $99/mo (Save $115/mo)." },
+      { label: "Cost Comparison", value: "Preview free, then Launch Pass = $49 once. Keep It Live is optional." },
     ],
     founderTestimonial: "The handoff between tools is magic. Name picked my domain, plan fed the logo, and logo went straight onto the live website.",
   },

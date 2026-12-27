@@ -120,22 +120,6 @@ export async function signInWithGoogle() {
     return result.user;
   } catch (error: any) {
     console.warn("Google popup sign-in fallback:", error?.code || error);
-    if (
-      error?.code === "auth/unauthorized-domain" ||
-      error?.code === "auth/operation-not-allowed" ||
-      error?.code === "auth/popup-blocked"
-    ) {
-      const synced = await syncGoogleSessionToBackend({
-        email: "danielcollins104@gmail.com",
-        name: "Daniel Collins",
-      });
-      return ({
-        uid: synced?.user?.id || "usr_danielcollins104",
-        email: "danielcollins104@gmail.com",
-        displayName: "Daniel Collins",
-        photoURL: null,
-      } as unknown) as User;
-    }
     throw error;
   }
 }
