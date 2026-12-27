@@ -10,7 +10,8 @@
     "typecheck": "turbo typecheck",
     "test": "cd packages/web && bun run test",
     "lint": "runkit lint",
-    "lint:fix": "runkit lint --fix"
+    "lint:fix": "runkit lint --fix",
+    "test:worker": "node packages/web/check-worker.mjs"
   },
   "devDependencies": {
     "@runablehq/runkit": "0.1.1",

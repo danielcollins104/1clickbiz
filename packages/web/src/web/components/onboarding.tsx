@@ -145,20 +145,20 @@ export function Onboarding({
       ),
       nextHint: (
         <>
-          Unlock your <Kw>13 AI income engines</Kw>
+          Start your <Kw>free preview</Kw>
         </>
       ),
     },
     {
       title: (
         <>
-          Unlock your <Kw>13 AI engines</Kw>
+          Preview your <Kw>launch engines</Kw>
         </>
       ),
       desc: (
         <>
-          Activate all 13 AI builders so your plan, brand, website, and ads build{" "}
-          <Kw>automatically</Kw>.
+          Run the free preview so your plan, brand, and website build{" "}
+          <Kw>automatically</Kw>. Upgrade to Launch Pass when you want exports and publishing.
         </>
       ),
       nextHint: (
@@ -181,7 +181,7 @@ export function Onboarding({
       ),
       nextHint: (
         <>
-          Watch your <Kw>13 business assets</Kw> come alive
+          Watch your <Kw>launch preview</Kw> come alive
         </>
       ),
     },
@@ -199,20 +199,20 @@ export function Onboarding({
       ),
       nextHint: (
         <>
-          Launch your <Kw>free live website</Kw> &amp; web app
+          Preview your <Kw>website</Kw>, then unlock publishing
         </>
       ),
     },
     {
       title: (
         <>
-          Open your <Kw>free live website</Kw> today
+          Preview your <Kw>website</Kw> today
         </>
       ),
       desc: (
         <>
-          Use the Generative AI Builder to create, iterate until you love it, and{" "}
-          <Kw>publish free</Kw>!
+          Use the Generative AI Builder to create and iterate. Publishing unlocks with{" "}
+          <Kw>Launch Pass</Kw>.
         </>
       ),
       nextHint: (
@@ -229,7 +229,7 @@ export function Onboarding({
       ),
       desc: (
         <>
-          Send your live link to customers or post it online—every inquiry lands in Tool #12 (CRM) so
+          Send your live link to customers or post it online—every inquiry lands in your lead inbox so
           you can close sales and <Kw>get paid</Kw>!
         </>
       ),
@@ -349,7 +349,7 @@ export function Onboarding({
                   </span>
                 ) : i === 1 ? (
                   <Link to="/pricing" className="btn btn-sm btn-yellow text-xs font-black">
-                    Choose subscription plan <ArrowUpRight className="inline h-4 w-4" />
+                    See Launch Pass · $49 <ArrowUpRight className="inline h-4 w-4" />
                   </Link>
                 ) : i === 2 ? (
                   <Link to="/start" className="btn btn-sm btn-yellow text-xs font-black">
@@ -357,7 +357,7 @@ export function Onboarding({
                   </Link>
                 ) : i === 3 ? (
                   <a href="#phase-tools" className="ulink text-xs font-black uppercase">
-                    {building ? "Building now…" : "Review your 13 tools below ↓"}
+                    {building ? "Building now…" : "Review your launch engines below ↓"}
                   </a>
                 ) : i === 4 ? (
                   siteReady && slug ? (
@@ -368,14 +368,14 @@ export function Onboarding({
                       className="btn btn-sm btn-yellow text-xs font-black"
                       onClick={() => update.mutate({ openedSite: true })}
                     >
-                      Open Free Live Website &amp; AI Builder ↗
+                      Open Website Preview &amp; AI Builder ↗
                     </a>
                   ) : (
                     <Link
                       to={`/dashboard/website-generator${bizId ? `?b=${bizId}` : ""}`}
                       className="btn btn-sm btn-yellow text-xs font-black"
                     >
-                      Open Free Live Website Builder →
+                      Open Website Builder →
                     </Link>
                   )
                 ) : i === 5 ? (

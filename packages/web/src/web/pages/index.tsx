@@ -16,15 +16,13 @@ import { SubscriptionPlans } from "../components/SubscriptionPlans";
 import { InteractiveDeliverableExplorer } from "../components/InteractiveDeliverableExplorer";
 import { PlatformBenefitsHighlight } from "../components/PlatformBenefitsHighlight";
 import { ReadAloudButton } from "../components/ReadAloudButton";
-import { useSession } from "../queries/business";
 
 function Hero() {
   const { data } = useProducts();
   const { add, clear } = useCart();
   const [, navigate] = useLocation();
-  const { data: session } = useSession();
   const booking = data?.products.find((p) => p.slug === "idea-wizard");
-  const bundle = data?.products.find((p) => p.slug === "phase-1-launch");
+  const bundle = data?.products.find((p) => p.slug === "launch-pass");
 
   const handleSubscribeAllAccess = () => {
     if (bundle) {
@@ -52,7 +50,7 @@ function Hero() {
             <ArrowRight className="h-3.5 w-3.5 hidden sm:inline" strokeWidth={3} />
             <Link to="/dashboard" className="flex items-center gap-1.5 no-underline text-ink hover:underline">
               <span className="grid h-5 w-5 place-items-center bg-mint border border-ink text-[10px]">2</span>
-              13 AI Tools Build Your Plan, Brand &amp; Website
+              Preview Your Plan, Brand &amp; Website
             </Link>
             <ArrowRight className="h-3.5 w-3.5 hidden sm:inline" strokeWidth={3} />
             <Link to="/sites/mouth-off" className="flex items-center gap-1.5 no-underline text-ink hover:underline">
@@ -115,9 +113,9 @@ function Hero() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-extrabold uppercase tracking-[0.15em]">Own Your Income Today</p>
                 <div className="flex items-center gap-1.5">
-                  <span className="bg-mint px-2 py-0.5 border border-ink text-[10px] font-black uppercase">16 AI Income Engines</span>
+                  <span className="bg-mint px-2 py-0.5 border border-ink text-[10px] font-black uppercase">8 Launch Engines</span>
                   <ReadAloudButton
-                    text="Build a business that pays you, not a boss. Ready for real financial independence? Pick a proven business model below or answer 8 quick questions. Our 16 AI engines build your business plan, brand, vector logo, free live website, ads, grants list, and customer CRM in 60 seconds."
+                    text="Build a business that pays you, not a boss. Pick a proven business model below or answer 8 quick questions. Preview your business plan, brand, logo, and website for free, then pay $49 once to unlock exports, live grants, ads, and publishing."
                     label="Listen"
                     variant="icon"
                     theme="light"
@@ -128,7 +126,7 @@ function Hero() {
                 Build a business that pays you — not a boss.
               </p>
               <p className="mt-2.5 text-sm sm:text-base font-medium text-ink leading-[1.7]">
-                Ready for real financial independence? Pick a proven business model below or answer 8 quick questions. Our 16 AI engines build your business plan, brand, vector logo, free live website, ads, grants list, and customer CRM in 60 seconds — see a real output below, no signup needed.
+                Pick a proven business model below or answer 8 quick questions. Preview your business plan outline, brand, logo, and website for free, then pay $49 once to unlock full exports, live Funding Finder grants, and publishing.
               </p>
               <div className="mt-4 flex flex-col sm:flex-row flex-wrap gap-2.5">
                 <Link
@@ -145,7 +143,7 @@ function Hero() {
                 </a>
               </div>
               <p className="mt-3 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-muted">
-                Free to start · Live website included · Cancel anytime
+                Free preview · Launch Pass $49 once · 0% revenue take
               </p>
             </div>
           </div>
@@ -160,7 +158,7 @@ function Hero() {
               <div className="b3 hard rotate-[-3deg] bg-paper p-2.5 transition-transform hover:rotate-0">
                 <ProductArt tone={booking.tone} icon={booking.icon} num={booking.num} size="sm" className="aspect-[4/3] w-full" />
                 <p className="mt-2 text-center text-xs font-extrabold uppercase">Step 01 · Idea Wizard</p>
-                <p className="text-center text-[10px] font-bold text-muted">Included in All-Access</p>
+                <p className="text-center text-[10px] font-bold text-muted">Included in free preview</p>
               </div>
             </Link>
           )}
@@ -175,10 +173,10 @@ function Hero() {
             >
               <div className="b3 hard lg:rotate-[2deg] bg-ink p-4 text-sun transition-transform hover:rotate-0">
                 <p className="text-xs font-extrabold uppercase tracking-widest text-mint">Most Popular Plan</p>
-                <p className="display mt-1 text-xl leading-snug">All-Access · 13 Engines</p>
-                <p className="mt-1 text-[11px] font-semibold text-cream/80">500 AI gens/mo + Free hosted site</p>
+                <p className="display mt-1 text-xl leading-snug">Launch Pass · $49 once</p>
+                <p className="mt-1 text-[11px] font-semibold text-cream/80">Pay once to launch · 0% revenue take</p>
                 <div className="mt-2 flex items-end justify-between border-t border-sun/20 pt-2">
-                  <span className="display text-3xl">{money(bundle.price)}<span className="font-sans text-xs normal-case">/mo</span></span>
+                  <span className="display text-3xl">{money(bundle.price)}<span className="font-sans text-xs normal-case"> once</span></span>
                   <span className="inline-flex items-center gap-1 bg-sun px-2 py-0.5 text-[10px] font-black uppercase text-ink">
                     Subscribe <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={3} />
                   </span>
@@ -205,7 +203,7 @@ function StartHereRoadmap() {
       num: "STEP 1",
       title: "Pick an Idea or Answer 8 Questions",
       desc: "Don't have a business idea yet? Pick one of our 6 proven models below, or answer 8 simple questions. Once done, go right to Step 2 ➔",
-      nextHint: "Leads to Step 2: 13 AI Engines Build Everything ➔",
+      nextHint: "Leads to Step 2: Preview your plan, brand, and website ➔",
       actionLabel: "Start Step 1 Below ↓",
       href: "#quick-start-section",
       badge: "Takes 60 seconds",
@@ -214,7 +212,7 @@ function StartHereRoadmap() {
     },
     {
       num: "STEP 2",
-      title: "Let 13 AI Tools Build Your Assets",
+      title: "Preview Your Plan, Brand & Website",
       desc: "Your answers automatically build your 5-year plan, company name, brand voice, logo, and ad copy. Approve your favorites, then go to Step 3 ➔",
       nextHint: "Leads to Step 3: Launch Your Free Live Website ➔",
       actionLabel: "Open Step 2 Dashboard →",
@@ -225,8 +223,8 @@ function StartHereRoadmap() {
     },
     {
       num: "STEP 3",
-      title: "Publish Your Free Live Website",
-      desc: "Open our Generative AI Website & Web App Builder to create, iterate until you love it, and host free! Then move to Step 4 to start earning ➔",
+      title: "Unlock Publishing with Launch Pass",
+      desc: "Preview the generated website first. Pay $49 once to export, publish, and keep the site live for 30 days.",
       nextHint: "Leads to Step 4: Collect Customers & Earn Income! ➔",
       actionLabel: "Open Live Website Studio ↗",
       to: "/sites/mouth-off",
@@ -394,7 +392,7 @@ function Flow() {
 
       <div className="mt-10 sm:mt-12 grid max-w-3xl grid-cols-3 gap-2.5 sm:gap-4">
         {[
-          ["16", "AI tools"],
+          ["8", "Launch engines"],
           ["8", "questions"],
           ["1", "brand, used everywhere"],
         ].map(([n, l]) => (
@@ -455,9 +453,8 @@ function BundleBlock() {
   const { data } = useProducts();
   const { add, clear } = useCart();
   const [, navigate] = useLocation();
-  const bundle = data?.products.find((p) => p.slug === "phase-1-launch");
+  const bundle = data?.products.find((p) => p.slug === "launch-pass");
   const apps = data?.products.filter((p) => p.category !== "Bundle") ?? [];
-  const sum = apps.reduce((s, p) => s + p.price, 0);
 
   return (
     <section className="border-y-[3px] border-ink bg-ink text-sun">
@@ -466,19 +463,18 @@ function BundleBlock() {
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-5">
             <span className="chip border-sun bg-mint text-ink font-black">
-              All-Access Subscription{sum > 0 && bundle ? ` · save ${money(sum - bundle.price)}/mo` : ""}
+              Launch Pass · pay once
             </span>
             <h2 className="display mt-4 text-3xl sm:text-6xl md:text-7xl leading-[1.12]">
-              13 Engines. One Plan.
+              8 engines. One $49 pass.
             </h2>
             <p className="mt-4 max-w-md text-base sm:text-lg font-semibold text-cream">
-              Subscribe once and unlock all 13 AI launch engines in one connected workspace. Your answers flow automatically from initial idea to live website and customer CRM.
+              Preview for free, then pay once to unlock Business Plan export, brand and logo assets, Funding Finder, ads, social, and website publishing.
             </p>
             <div className="mt-8 flex flex-wrap items-end gap-3 sm:gap-4">
               <span className="display text-5xl sm:text-7xl md:text-8xl">{bundle ? money(bundle.price) : "—"}</span>
               <div className="pb-2 sm:pb-3">
-                <p className="font-bold text-base sm:text-lg">/month · cancel anytime</p>
-                {sum > 0 && <p className="font-bold text-mint line-through decoration-[3px] text-xs sm:text-sm">{money(sum)}/mo if subscribed separately</p>}
+                <p className="font-bold text-base sm:text-lg">once · does not auto-renew</p>
               </div>
             </div>
             <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4">
@@ -494,9 +490,9 @@ function BundleBlock() {
                 }}
                 className="btn btn-yellow border-sun w-full sm:w-auto cursor-pointer shadow-[3px_3px_0_#79e784] sm:shadow-[6px_6px_0_#79e784]"
               >
-                <Zap className="h-5 w-5 shrink-0" strokeWidth={3} /> Start All-Access Subscription ($99/mo)
+                <Zap className="h-5 w-5 shrink-0" strokeWidth={3} /> Get Launch Pass ($49 once)
               </button>
-              <Link to="/product/phase-1-launch" className="btn border-sun w-full sm:w-auto shadow-[3px_3px_0_#3b74ff] sm:shadow-[6px_6px_0_#3b74ff]">
+              <Link to="/product/launch-pass" className="btn border-sun w-full sm:w-auto shadow-[3px_3px_0_#3b74ff] sm:shadow-[6px_6px_0_#3b74ff]">
                 See Full Plan Specs
               </Link>
             </div>
@@ -511,10 +507,10 @@ function BundleBlock() {
                 className="h-full w-full object-cover"
               />
               <span className="display absolute left-4 top-4 bg-sun px-3.5 py-1.5 text-xl text-ink b3 border border-ink">
-                ALL-ACCESS PASS
+                LAUNCH PASS
               </span>
               <div className="absolute bottom-4 right-4 bg-ink/90 border border-sun px-3 py-1.5 text-xs font-black uppercase text-sun backdrop-blur">
-                ⚡ 500 AI Generations / Mo Included
+                ⚡ Pay once · 30 days hosting included
               </div>
             </div>
           </div>
@@ -532,14 +528,14 @@ function BundleBlock() {
           <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <p className="text-xs font-black uppercase tracking-widest text-mint flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 fill-mint" /> Complete Ecosystem Included in Your Membership
+                <Sparkles className="h-3.5 w-3.5 fill-mint" /> Included with Launch Pass
               </p>
               <h3 className="display text-3xl md:text-5xl text-sun mt-1 leading-[1.12]">
-                All 16 Integrated AI Launch Engines
+                The 8 launch engines we stand behind
               </h3>
             </div>
             <p className="text-xs font-bold text-cream/80 max-w-md">
-              Click any engine below to inspect its sample deliverables or subscribe to it individually.
+              Click any engine below to inspect its sample deliverables. Full exports unlock with Launch Pass.
             </p>
           </div>
 
@@ -575,10 +571,10 @@ function BundleBlock() {
 
                 <div className="mt-4 pt-3 border-t border-sun/30 flex items-center justify-between text-xs">
                   <span className="text-white/85 font-bold">
-                    Single plan: <span className="text-sun font-black">{money(p.price)}/mo</span>
+                    Included with Launch Pass
                   </span>
                   <span className="font-black uppercase text-mint flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                    <Check className="h-3 w-3" strokeWidth={3} /> In All-Access
+                    <Check className="h-3 w-3" strokeWidth={3} /> In Launch Pass
                   </span>
                 </div>
               </Link>
@@ -607,7 +603,7 @@ export default function Index() {
       <BundleBlock />
       <SocialProof />
       <AboutCreator />
-      <Ticker words={["Own your income", "Financial independence", "13 AI engines", "Cancel anytime"]} />
+      <Ticker words={["Own your income", "Free preview", "Launch Pass $49", "Pay once"]} />
     </>
   );
 }

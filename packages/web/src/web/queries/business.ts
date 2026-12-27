@@ -3,6 +3,7 @@ import { orpc } from "../lib/api";
 import { authClient, useLocalSession } from "../lib/auth";
 import { useFirebase } from "../context/FirebaseContext";
 import { TOOLS } from "../lib/tools";
+import { FREE_PREVIEW_SLUGS } from "../../api/catalog";
 import {
   CURATED_LOGO_PALETTES,
   LOGO_STYLE_DIRECTIONS,
@@ -25,7 +26,7 @@ const LOCAL_BIZ_KEY = "1cb_local_businesses";
 const LOCAL_LEADS_KEY = "1cb_local_leads";
 
 const LOCKED_ACCESS = {
-  tools: [] as string[],
+  tools: [...FREE_PREVIEW_SLUGS] as string[],
   plans: [] as {
     planId: string;
     status: string;
@@ -1143,7 +1144,7 @@ export function useCheckout() {
   const baseOpts = orpc.billing.checkout.mutationOptions();
   return useMutation({
     ...baseOpts,
-    mutationFn: async (input: { slugs: string[] }, ctx) => {
+    mutationFn: async (input: { slugs: string[]; interval?: "month" | "year" }, ctx) => {
       if (!session?.user?.id) {
         throw new Error("Sign in before starting checkout.");
       }
@@ -1154,6 +1155,7 @@ export function useCheckout() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             slugs: input.slugs,
+            interval: input.interval ?? "month",
             customerId: session.user.id,
             email: session.user.email,
             name: session.user.name,

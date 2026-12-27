@@ -56,7 +56,7 @@ export default function LoginPage() {
       if (e?.code === "auth/popup-closed-by-user") {
         // User closed the popup, no error needed
       } else {
-        setError("Google sign-in failed. Please try again or use email.");
+        setError("Google sign-in didn't finish. Try again, or use email and password.");
       }
     } finally {
       setBusy(null);

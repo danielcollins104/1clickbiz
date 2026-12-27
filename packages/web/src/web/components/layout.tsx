@@ -38,7 +38,7 @@ const NAV = [
   { to: "/funnel", label: "Sales Funnel" },
   { to: "/start", label: "Start Wizard" },
   { to: "/dashboard", label: "Dashboard" },
-  { to: "/shop", label: "16 AI Tools" },
+  { to: "/shop", label: "Launch engines" },
   { to: "/advisor", label: "Solomon AI" },
   { to: "/pricing", label: "Pricing" },
 ];
@@ -209,7 +209,7 @@ function Header() {
             aria-label={`Open subscription plan, ${count} selected`}
           >
             <CreditCard className="h-4 w-4 shrink-0" strokeWidth={2.75} />
-            <span className="hidden sm:inline text-xs">{count > 0 ? "My Plan" : "Subscribe"}</span>
+            <span className="hidden sm:inline text-xs">{count > 0 ? "My Plan" : "Launch Pass"}</span>
             {count > 0 && (
               <span
                 key={bump}
@@ -463,17 +463,17 @@ function CartDrawer() {
                 Most Popular · Save $115/mo
               </span>
               <h3 className="display mt-3 text-2xl sm:text-3xl text-sun">
-                Phase 1 — All-Access Pass
+                Launch Pass
               </h3>
               <p className="mt-2 text-xs font-semibold text-cream/90 leading-relaxed">
-                Unlock all 13 AI launch engines on one monthly subscription. Answer 8 questions once and every tool builds in sequence.
+                Pay $49 once to unlock exports, live grants, ads, social, and publishing. Preview first for free.
               </p>
               <div className="mt-4 flex items-baseline gap-2 border-y border-sun/30 py-3">
-                <span className="display text-4xl sm:text-5xl text-sun">{bundle ? money(bundle.price) : "$99"}</span>
-                <span className="text-sm font-bold text-cream">/month · Cancel anytime</span>
+                <span className="display text-4xl sm:text-5xl text-sun">{bundle ? money(bundle.price) : "$49"}</span>
+                <span className="text-sm font-bold text-cream">once · does not auto-renew</span>
               </div>
               <ul className="mt-4 space-y-2 text-xs font-bold text-cream">
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> All 13 AI Launch Engines unlocked</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> Full exports, grants, ads, and publishing</li>
                 <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> 500 AI generations every month</li>
                 <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> Free hosted live website &amp; CRM</li>
                 <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> 14-Day 100% Money-Back Guarantee</li>
@@ -487,7 +487,7 @@ function CartDrawer() {
                   navigate("/subscribe");
                 }}
               >
-                <Zap className="h-4 w-4 fill-ink shrink-0" /> Start All-Access Subscription
+                <Zap className="h-4 w-4 fill-ink shrink-0" /> Get Launch Pass · $49 once
               </button>
             </div>
 
@@ -668,9 +668,9 @@ function Footer() {
           <p className="mb-3 text-xs font-extrabold uppercase tracking-widest text-mint">Platform &amp; Plans</p>
           <ul className="space-y-2.5 font-bold text-sm sm:text-base">
             <li><Link to="/funnel" className="no-underline hover:underline">60s Automated Sales Funnel</Link></li>
-            <li><Link to="/pricing" className="no-underline hover:underline">Subscription Plans</Link></li>
-            <li><Link to="/product/phase-1-launch" className="no-underline hover:underline">All-Access Pass ($99/mo)</Link></li>
-            <li><Link to="/shop" className="no-underline hover:underline">All 13 AI Launch Engines</Link></li>
+            <li><Link to="/pricing" className="no-underline hover:underline">Launch Pass pricing</Link></li>
+            <li><Link to="/product/launch-pass" className="no-underline hover:underline">Launch Pass ($49 once)</Link></li>
+            <li><Link to="/shop" className="no-underline hover:underline">Launch engines</Link></li>
             <li><Link to="/advisor" className="no-underline hover:underline">Solomon™ Sovereign Advisor</Link></li>
             <li><Link to="/wishlist" className="no-underline hover:underline flex items-center gap-1.5"><Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" /> Saved Tools</Link></li>
           </ul>
@@ -680,7 +680,7 @@ function Footer() {
           <ul className="space-y-2.5 font-bold text-sm sm:text-base">
             <li><Link to="/dashboard" className="no-underline hover:underline">Your dashboard</Link></li>
             <li><Link to="/account" className="no-underline hover:underline">Billing &amp; subscription</Link></li>
-            <li>Monthly plans · cancel anytime</li>
+            <li>Launch Pass is one-time · Keep It Live is optional</li>
             <li><Link to="/terms" className="no-underline hover:underline">Terms</Link></li>
             <li><Link to="/privacy" className="no-underline hover:underline">Privacy</Link></li>
             <li><Link to="/refunds" className="no-underline hover:underline">Refund policy</Link></li>

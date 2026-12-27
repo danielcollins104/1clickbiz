@@ -17,7 +17,6 @@ import {
 import { PRESETS, SUGGESTIONS, type BusinessPreset } from "./QuickStartModal";
 import { useCreateBusiness, useSession, errorMessage } from "../queries/business";
 import { useFirebase } from "../context/FirebaseContext";
-import { setLocalSession } from "../lib/auth";
 import type { Intake } from "../../api/database/schema";
 
 export function QuickStartSection() {
@@ -50,11 +49,13 @@ export function QuickStartSection() {
 
     try {
       if (!session) {
-        setLaunchStepText("Initializing your founder workspace...");
-        setLocalSession({ email: "danielcollins104@gmail.com", name: "Daniel Collins" });
+        localStorage.setItem("1cb_pending_quick_start", JSON.stringify(currentIntake));
+        setIsSubmitting(false);
+        navigate("/login?next=/start");
+        return;
       }
 
-      setLaunchStepText("Spinning up 13 AI business engines...");
+      setLaunchStepText("Building your free preview...");
       const result = await createBusiness.mutateAsync(currentIntake);
 
       if (firebaseUser) {
@@ -111,7 +112,7 @@ export function QuickStartSection() {
               Quick Start Wizard.
             </h2>
             <p className="mt-4 max-w-3xl text-sm sm:text-lg font-bold text-muted leading-relaxed">
-              <strong>Step 1:</strong> Type your own business idea or skills in the <em>Custom Quick Builder</em> below (or switch to <em>Curated Archetypes</em> on the right to pick a ready-made model). <strong>Step 2:</strong> Tap the yellow launch button to generate all 13 deliverables and open your live workspace.
+              <strong>Step 1:</strong> Type your own business idea or skills in the <em>Custom Quick Builder</em> below (or switch to <em>Curated Archetypes</em> on the right to pick a ready-made model). <strong>Step 2:</strong> Tap the yellow launch button to preview your launch deliverables and open your live workspace.
             </p>
           </div>
 
@@ -486,7 +487,7 @@ export function QuickStartSection() {
                   )}
                   <span className="flex items-center gap-1.5 text-xs font-black text-ink">
                     <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-                    Builds all 13 tools &amp; opens your live dashboard immediately
+                    Builds your free preview and opens the dashboard
                   </span>
                 </div>
 

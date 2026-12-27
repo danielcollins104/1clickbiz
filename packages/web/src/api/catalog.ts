@@ -7,7 +7,7 @@ export interface Product {
   tagline: string;
   description: string;
   category: "Plan" | "Brand" | "Market" | "Run" | "Bundle";
-  price: number; // monthly, USD
+  price: number; // USD; Launch Pass is one-time, Keep It Live is monthly unless noted
   tone: Tone;
   icon: string;
   isNew: boolean;
@@ -17,17 +17,88 @@ export interface Product {
   features: string[];
   integrations: string[];
   image?: string;
+  billing?: "one_time" | "month" | "year";
 }
 
 /** Autumn feature id for a tool slug (boolean access flag). */
 export const featureIdFor = (slug: string) => slug.replace(/-/g, "_");
-/** Autumn plan id for a product slug. The bundle is the main plan; single tools are add-ons. */
-export const planIdFor = (slug: string) => (slug === BUNDLE_SLUG ? "phase_1_launch" : `tool_${featureIdFor(slug)}`);
-export const BUNDLE_SLUG = "phase-1-launch";
+
+export const LAUNCH_PASS_SLUG = "launch-pass";
+export const KEEP_IT_LIVE_SLUG = "keep-it-live";
+export const KEEP_IT_LIVE_ANNUAL_SLUG = "keep-it-live-annual";
+/** Storefront "bundle" slug — now the $49 one-time Launch Pass. */
+export const BUNDLE_SLUG = LAUNCH_PASS_SLUG;
+
+export const LAUNCH_PASS_PLAN_ID = "launch_pass";
+export const KEEP_IT_LIVE_MONTHLY_PLAN_ID = "keep_it_live_monthly";
+export const KEEP_IT_LIVE_ANNUAL_PLAN_ID = "keep_it_live_annual";
+export const LEGACY_BUNDLE_PLAN_ID = "phase_1_launch";
+
+export const LAUNCH_PASS_PRICE = 49;
+export const KEEP_IT_LIVE_MONTHLY_PRICE = 19;
+export const KEEP_IT_LIVE_ANNUAL_PRICE = 180;
+export const KEEP_IT_LIVE_ANNUAL_MONTHLY = 15;
+
+export const PAID_PLAN_IDS = [
+  LAUNCH_PASS_PLAN_ID,
+  KEEP_IT_LIVE_MONTHLY_PLAN_ID,
+  KEEP_IT_LIVE_ANNUAL_PLAN_ID,
+  LEGACY_BUNDLE_PLAN_ID,
+] as const;
+
+export const CHECKOUT_SLUGS = [LAUNCH_PASS_SLUG, KEEP_IT_LIVE_SLUG, KEEP_IT_LIVE_ANNUAL_SLUG, "phase-1-launch"] as const;
+
+/** Weak or ungrounded engines kept in code but hidden from storefront, pricing, and the main tool directory. */
+export const HIDDEN_ENGINE_SLUGS = ["customer-crm", "competitor-radar", "seo-engine"] as const;
+
+/** Strongest engines featured on the storefront. */
+export const FEATURED_ENGINE_SLUGS = [
+  "business-plan",
+  "website-generator",
+  "funding-finder",
+  "name-generator",
+  "brand-generator",
+  "logo-generation",
+  "ad-generator",
+  "social-generator",
+] as const;
+
+/** Free Preview: run the 8-question launch and preview website, brand, and plan outline. */
+export const FREE_PREVIEW_SLUGS = [
+  "idea-wizard",
+  "name-generator",
+  "business-plan",
+  "brand-generator",
+  "color-font-system",
+  "logo-generation",
+  "website-generator",
+] as const;
+
+export const FEATURED_ENGINE_COUNT = FEATURED_ENGINE_SLUGS.length;
+
+export const isHiddenEngine = (slug: string) => (HIDDEN_ENGINE_SLUGS as readonly string[]).includes(slug);
+export const isFeaturedEngine = (slug: string) => (FEATURED_ENGINE_SLUGS as readonly string[]).includes(slug);
+export const isFreePreviewTool = (slug: string) => (FREE_PREVIEW_SLUGS as readonly string[]).includes(slug);
+export const isPaidPlanId = (planId: string) =>
+  (PAID_PLAN_IDS as readonly string[]).includes(planId) || planId.startsWith("tool_");
+
+/** Autumn plan id for a product slug and optional Keep It Live billing interval. */
+export const planIdFor = (slug: string, interval: "month" | "year" = "month") => {
+  if (slug === LAUNCH_PASS_SLUG || slug === "phase-1-launch" || slug === "phase_1_launch") return LAUNCH_PASS_PLAN_ID;
+  if (slug === KEEP_IT_LIVE_ANNUAL_SLUG || (slug === KEEP_IT_LIVE_SLUG && interval === "year")) {
+    return KEEP_IT_LIVE_ANNUAL_PLAN_ID;
+  }
+  if (slug === KEEP_IT_LIVE_SLUG) return KEEP_IT_LIVE_MONTHLY_PLAN_ID;
+  return `tool_${featureIdFor(slug)}`;
+};
+
 /** Metered feature consumed by every AI generation. */
 export const GENERATIONS = "generations";
-export const BUNDLE_GENERATIONS = 500;
+export const BUNDLE_GENERATIONS = 200;
 export const TOOL_GENERATIONS = 60;
+export const LAUNCH_PASS_GENERATIONS = 200;
+export const KEEP_IT_LIVE_GENERATIONS = 200;
+export const FREE_PREVIEW_GENERATIONS = 20;
 
 /** Launch-checklist tasks that tick themselves when the matching tool has output. */
 export const AUTO_TASKS: { id: string; title: string; tool: string }[] = [
@@ -49,25 +120,77 @@ export const AUTO_TASKS: { id: string; title: string; tool: string }[] = [
 
 export const PRODUCTS: Product[] = [
   {
-    "slug": "phase-1-launch",
-    "num": "P1",
-    "name": "Phase 1 — Business Launch",
-    "tagline": "All 13 tools. From Idea to Open for Business.",
-    "description": "The complete launch suite. Answer eight questions about you and your idea once, and every tool runs in order: ideas, a name, a plan, a brand, a palette, logos, a hosted website, ads, two weeks of social posts, a launch checklist, funding leads and a CRM. Each tool feeds the next, and you can rewrite anything by typing what to change.",
+    "slug": "launch-pass",
+    "num": "LP",
+    "name": "Launch Pass",
+    "tagline": "Pay once to launch · 0% revenue or ad-spend take.",
+    "description": "Unlock full Business Plan export, Brand & Logo assets, live Funding Finder grants, the Ad & Social launch pack, website export, and 30 days of live hosting. Strictly one-time — Launch Pass never converts into a subscription on Day 31.",
     "category": "Bundle",
-    "price": 99,
+    "price": 49,
+    "billing": "one_time",
     "tone": "black",
     "icon": "Rocket",
-    "isNew": false,
+    "isNew": true,
     "bestSeller": true,
     "youGive": "A few answers about you and your idea",
-    "youGet": "A named, branded business with a live page",
+    "youGet": "A named, branded business ready to launch",
     "features": [
-      "All 13 Phase 1 tools",
-      "Each tool feeds the next automatically",
-      "One brand, applied everywhere",
-      "500 AI generations a month",
-      "Save $115/mo vs. buying separately"
+      "Full Business Plan export",
+      "Brand and logo assets",
+      "Live Funding Finder grants",
+      "Ad and social launch pack",
+      "Website export + 30 days live hosting",
+      "Pay once — does not auto-renew"
+    ],
+    "integrations": [],
+    "image": "/images/bundle-kit-square.webp"
+  },
+  {
+    "slug": "keep-it-live",
+    "num": "KL",
+    "name": "Keep It Live",
+    "tagline": "Optional hosting, custom domain, lead inbox, and monthly refreshes.",
+    "description": "Opt-in recurring plan for ongoing website hosting, custom domain, lead inbox, and monthly ad, social, and advisor refreshes. $19/month, or $15/month billed annually. Never attached automatically after Launch Pass.",
+    "category": "Bundle",
+    "price": 19,
+    "billing": "month",
+    "tone": "green",
+    "icon": "Globe",
+    "isNew": true,
+    "bestSeller": false,
+    "youGive": "A launched business you want to keep online",
+    "youGet": "Hosting, domain, leads, and monthly refreshes",
+    "features": [
+      "Ongoing website hosting",
+      "Custom domain",
+      "Lead inbox",
+      "Monthly ad, social, and advisor refreshes",
+      "Cancel anytime"
+    ],
+    "integrations": [],
+    "image": "/images/bundle-kit-square.webp"
+  },
+  {
+    "slug": "keep-it-live-annual",
+    "num": "KA",
+    "name": "Keep It Live · Annual",
+    "tagline": "$15/month billed annually ($180/year).",
+    "description": "Same Keep It Live plan, billed once a year at $180. Strictly opt-in.",
+    "category": "Bundle",
+    "price": 180,
+    "billing": "year",
+    "tone": "green",
+    "icon": "Globe",
+    "isNew": true,
+    "bestSeller": false,
+    "youGive": "A launched business you want to keep online",
+    "youGet": "A year of hosting, domain, leads, and refreshes",
+    "features": [
+      "Ongoing website hosting",
+      "Custom domain",
+      "Lead inbox",
+      "Monthly ad, social, and advisor refreshes",
+      "$15/mo billed annually"
     ],
     "integrations": [],
     "image": "/images/bundle-kit-square.webp"
@@ -114,7 +237,7 @@ export const PRODUCTS: Product[] = [
       "A founder-tuned AI engine that knows your whole business",
       "Live Global Web & Non-Dilutive Grant Intelligence Grid",
       "Local market & competitor radar",
-      "Indexed across all 16 of your business deliverables",
+      "Indexed across your plan, brand, website, and launch assets",
       "Rewrites any business asset on command"
     ],
     "integrations": [],

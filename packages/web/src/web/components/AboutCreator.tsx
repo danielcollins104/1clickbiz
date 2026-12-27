@@ -23,7 +23,7 @@ export function AboutCreator() {
           </div>
           <div className="flex items-center gap-2 text-[11px] sm:text-xs font-black uppercase tracking-wider max-w-full">
             <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-mint border border-ink animate-pulse" />
-            <span className="leading-snug">Built for Financial Independence · 10,000+ Launches Target</span>
+            <span className="leading-snug">Built for first-time founders launching in one sitting</span>
           </div>
         </div>
 
@@ -97,7 +97,7 @@ export function AboutCreator() {
               {/* Floating Quote Stamp */}
               <div className="absolute -top-4 left-2 hidden sm:flex items-center gap-2 border-[2px] border-ink bg-sun p-3 text-xs font-black uppercase tracking-wider text-ink shadow-[4px_4px_0px_#000]">
                 <Zap className="h-4 w-4 fill-ink" />
-                <span>13-in-1 Engine Creator</span>
+                <span>Launch Pass Creator</span>
               </div>
             </div>
           </div>
@@ -110,7 +110,7 @@ export function AboutCreator() {
                   A Personal Message From The Founder
                 </span>
                 <ReadAloudButton
-                  text={`Meet Daniel Collins, founder and lead architect of 1 Click Business. I built 1 Click Business so anyone can claim their financial independence and create their own income, without spending thousands first. Starting a business that generates real income for you and your family shouldn't require juggling twenty expensive subscriptions, paying 5,000 dollar agency retainers, or losing three months to decision fatigue. I engineered 1 Click Business to give everyday people and visionary creators the unfair execution speed of a funded 10-person venture studio. Every single one of our 16 AI engines communicates with the rest, so your core answers flow seamlessly from market validation straight into logos, free hosted websites and interactive web apps, targeted ads, and customer revenue tracking.`}
+                  text={`Meet Daniel Collins, founder and lead architect of 1 Click Business. I built 1 Click Business so anyone can claim their financial independence and create their own income, without spending thousands first. Starting a business that generates real income for you and your family shouldn't require juggling twenty expensive subscriptions, paying 5,000 dollar agency retainers, or losing three months to decision fatigue. I engineered 1 Click Business to give everyday people and visionary creators the unfair execution speed of a funded 10-person venture studio. Every launch engine communicates with the rest, so your core answers flow seamlessly from market validation straight into logos, free hosted websites and interactive web apps, targeted ads, and customer revenue tracking.`}
                   label="Listen to Founder Story"
                   theme="light"
                 />
@@ -129,9 +129,9 @@ export function AboutCreator() {
               <p>
                 I engineered <strong>1 Click Business</strong> with an obsessive standard:
                 give everyday people and visionary creators the unfair execution speed of a funded 10-person venture studio.
-                Instead of isolated chatbots that forget your context, every single one of our 16 AI engines communicates
+                Instead of isolated chatbots that forget your context, the launch engines communicate
                 with the rest — so your core answers flow seamlessly from market validation straight into logos,
-                free hosted websites &amp; interactive web apps, targeted ads, and customer revenue tracking.
+                website preview, targeted ads, and funding matches.
               </p>
             </div>
 
