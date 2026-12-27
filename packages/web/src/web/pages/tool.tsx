@@ -42,8 +42,8 @@ const TOOL_USER_TIPS: Record<string, { whatItDoes: string; howToUse: string }> =
     howToUse: "Select your primary logo concept below—it will appear in the header of your live website.",
   },
   "website-generator": {
-    whatItDoes: "Generative AI Website & Interactive Web App Studio — create your site, iterate unlimited times until satisfied, and host free on our site or your custom domain.",
-    howToUse: "Use the Generative AI Builder Form below to create or iterate your site and interactive calculator, or click 'Open Full Live Site & Studio' to open /sites/your-name.",
+    whatItDoes: "Builds a complete website from the business you already created: name, offer, pricing, brand, colors, and logo.",
+    howToUse: "Click Generate my website. Optional customization stays tucked away. After that, type a plain-English change such as warmer tone, weekend hours, or a new price.",
   },
   "ad-generator": {
     whatItDoes: "Creates ready-to-paste Facebook, Instagram, and Google Search ad copy and targeting angles.",

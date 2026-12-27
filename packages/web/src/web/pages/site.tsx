@@ -25,7 +25,10 @@ import {
   INTERACTIVE_APP_TEMPLATES,
   QUICK_ITERATION_PROMPTS,
   WEBSITE_VIBES,
+  autoSelectAppType,
+  autoSelectVibe,
   buildInteractiveAppConfig,
+  collectWebsiteContext,
   downloadStandaloneSiteHtml,
   generateCreativeWebsite,
   iterateCreativeWebsite,
@@ -34,14 +37,6 @@ import {
   type WebsiteVibeId,
 } from "../lib/ai-website-engine";
 import { orpc } from "../lib/api";
-
-const PROMPT_SUGGESTIONS = [
-  "AI automation agency that saves local businesses 15 hours a week with turnkey chatbots & workflows",
-  "Artisan small-batch cold brew coffee & sourdough subscription box delivered fresh every Saturday morning",
-  "Mobile luxury auto detailing & ceramic coating studio that comes directly to your driveway",
-  "Boutique fitness & nutrition coaching program for busy professionals with weekly accountability",
-  "Eco-friendly residential cleaning & home organization service with flat-rate online booking",
-];
 
 export default function SitePage({ slug }: { slug: string }) {
   const qc = useQueryClient();
@@ -67,6 +62,7 @@ export default function SitePage({ slug }: { slug: string }) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   // Interactive Web App state (used by visitors on the page)
   const [sliderValue, setSliderValue] = useState<number>(4);
@@ -83,11 +79,7 @@ export default function SitePage({ slug }: { slug: string }) {
     if (!data) return;
     setBrandNameInput(data.name || "1 Click Launch Studio");
     setCustomSlugInput(data.slug || slug);
-    setPromptInput(
-      rawSite.hero?.subheadline ||
-        (data as any).idea ||
-        `Modern interactive website and web app for ${data.name}`
-    );
+    setPromptInput((data as any).idea || rawSite.businessContext?.idea || "");
     if (rawSite.vibe) setSelectedVibe(rawSite.vibe);
     if (rawSite.interactiveApp?.type) setSelectedAppType(rawSite.interactiveApp.type);
     if (rawSite.interactiveApp?.sliderDefault) setSliderValue(rawSite.interactiveApp.sliderDefault);
@@ -131,11 +123,33 @@ export default function SitePage({ slug }: { slug: string }) {
   const vibeConfig = WEBSITE_VIBES.find((v) => v.id === (rawSite.vibe || selectedVibe)) ?? WEBSITE_VIBES[0]!;
   const isDarkVibe = vibeConfig.id === "cyber-glass";
   const isBrutalist = vibeConfig.id === "neo-brutalist" || vibeConfig.id === "kinetic-pop";
+  const brandPrimary = data.theme.primary || rawSite.theme?.primary || "";
+  const darkPrimary = /^#(?:0|1)[0-9a-f]{5}$/i.test(brandPrimary);
+  const pageColors = {
+    bg: data.theme.background || rawSite.theme?.background || vibeConfig.previewColors.bg,
+    card: isDarkVibe ? vibeConfig.previewColors.card : "#FFFFFF",
+    text: data.theme.text || rawSite.theme?.text || vibeConfig.previewColors.text,
+    primary: (!brandPrimary || darkPrimary
+      ? data.theme.secondary || rawSite.theme?.secondary
+      : brandPrimary) || vibeConfig.previewColors.primary,
+    accent: data.theme.accent || rawSite.theme?.accent || vibeConfig.previewColors.accent,
+  };
 
   const flashBanner = (msg: string) => {
     setStatusBanner(msg);
     setTimeout(() => setStatusBanner(null), 4000);
   };
+
+  const siteContext = collectWebsiteContext({
+    name: brandNameInput || data?.name,
+    intake: (data as any)?.intake ?? {
+      idea: (data as any)?.idea,
+      location: (data as any)?.location,
+      customer: (data as any)?.customer,
+    },
+    assets: (data as any)?.assets,
+    logoUrl: (data?.logo as Img)?.url,
+  });
 
   const handleGenerateSite = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -143,13 +157,15 @@ export default function SitePage({ slug }: { slug: string }) {
     setTimeout(() => {
       const nextSite = generateCreativeWebsite({
         businessName: brandNameInput || data.name,
-        location: (data as any).location || "Austin, TX & Online",
-        customer: (data as any).customer || "modern customers",
-        prompt: promptInput,
-        vibe: selectedVibe,
-        appType: selectedAppType,
+        location: (data as any).location || siteContext.location,
+        customer: (data as any).customer || siteContext.customer,
+        prompt: promptInput || siteContext.idea,
+        vibe: showAdvanced ? selectedVibe : autoSelectVibe(siteContext, promptInput),
+        appType: showAdvanced ? selectedAppType : autoSelectAppType(siteContext, promptInput),
         customDomain: customDomainInput,
         existingSite: rawSite,
+        context: { ...siteContext, businessName: brandNameInput || data.name, logoUrl: (data.logo as Img)?.url || siteContext.logoUrl },
+        autoSelect: !showAdvanced,
       });
       saveLocalWebsiteData((data as any).id ?? slug, nextSite, customSlugInput, brandNameInput);
       setSliderValue(nextSite.interactiveApp.sliderDefault);
@@ -166,7 +182,7 @@ export default function SitePage({ slug }: { slug: string }) {
     if (!text) return;
     setIsGenerating(true);
     setTimeout(() => {
-      const nextSite = iterateCreativeWebsite(rawSite, brandNameInput || data.name, text);
+      const nextSite = iterateCreativeWebsite(rawSite, brandNameInput || data.name, text, siteContext);
       setSelectedVibe(nextSite.vibe);
       setSelectedAppType(nextSite.interactiveApp.type);
       saveLocalWebsiteData((data as any).id ?? slug, nextSite, undefined, brandNameInput);
@@ -370,156 +386,129 @@ export default function SitePage({ slug }: { slug: string }) {
                 </div>
               )}
 
-              {/* TAB 1: GENERATIVE AI FORM */}
+              {/* TAB 1: ONE-CLICK GENERATE */}
               {activeStudioTab === "create" && (
                 <form onSubmit={handleGenerateSite} className="space-y-5">
-                  <div className="grid gap-5 lg:grid-cols-12">
-                    <div className="lg:col-span-7 space-y-4 b3 bg-cream/60 p-4 md:p-5">
-                      <div>
-                        <label htmlFor="site-brand-name" className="block text-xs font-black uppercase tracking-wider">
-                          Business / Web App Name
-                        </label>
-                        <input
-                          id="site-brand-name"
-                          type="text"
-                          value={brandNameInput}
-                          onChange={(e) => setBrandNameInput(e.target.value)}
-                          placeholder="e.g. Apex Flow Studio"
-                          className="input mt-1 font-bold text-sm"
-                        />
-                      </div>
+                  <div className="b3 bg-cream/60 p-4 md:p-5">
+                    <p className="text-xs font-black uppercase tracking-wider">Using what you already built</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      {[
+                        { label: "Business", value: siteContext.businessName },
+                        { label: "Offer", value: siteContext.idea },
+                        { label: "Location", value: siteContext.location },
+                        { label: "Customer", value: siteContext.customer },
+                        { label: "Pricing", value: siteContext.plan?.pricing?.map((p) => `${p.item} ${p.price}`).join(" · ") },
+                        { label: "Brand", value: siteContext.brand?.mission || siteContext.brand?.taglines?.[0] },
+                        { label: "Look", value: WEBSITE_VIBES.find((v) => v.id === autoSelectVibe(siteContext))?.name },
+                        { label: "Customer tool", value: INTERACTIVE_APP_TEMPLATES.find((t) => t.id === autoSelectAppType(siteContext))?.label },
+                      ]
+                        .filter((item) => item.value)
+                        .map((item) => (
+                          <div key={item.label} className="border-2 border-ink bg-paper px-3 py-2">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-muted">{item.label}</p>
+                            <p className="text-sm font-bold leading-snug line-clamp-2">{item.value}</p>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
 
-                      <div>
-                        <label htmlFor="site-ai-prompt" className="block text-xs font-black uppercase tracking-wider">
-                          Describe the Website &amp; Interactive Web App You Want AI to Build
-                        </label>
-                        <p className="text-xs font-semibold text-muted mt-0.5">
-                          Tell the AI what your business does, who it serves, and any special interactive tools or vibe you want:
-                        </p>
-                        <textarea
-                          id="site-ai-prompt"
-                          rows={3}
-                          value={promptInput}
-                          onChange={(e) => setPromptInput(e.target.value)}
-                          placeholder="e.g. A modern dog grooming & wellness club in Austin with an instant breed price calculator and monthly VIP membership..."
-                          className="input mt-2 font-semibold text-sm resize-none"
-                        />
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          <span className="text-[11px] font-black uppercase text-muted self-center mr-1">
-                            Try a creative prompt:
-                          </span>
-                          {PROMPT_SUGGESTIONS.map((s, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => setPromptInput(s)}
-                              className="text-[11px] font-bold bg-paper hover:bg-sun px-2 py-0.5 border border-ink cursor-pointer transition-colors"
-                            >
-                              Idea #{idx + 1}: {s.slice(0, 34)}…
-                            </button>
-                          ))}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvanced((v) => !v)}
+                      className="btn btn-sm btn-quiet font-black text-xs cursor-pointer"
+                    >
+                      <Sliders className="h-3.5 w-3.5" /> {showAdvanced ? "Hide optional customization" : "Optional customization"}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isGenerating}
+                      className="btn btn-yellow font-black text-sm sm:text-base px-7 py-3 cursor-pointer"
+                    >
+                      {isGenerating ? (
+                        <>
+                          <Loader2 className="h-5 w-5 animate-spin" /> Building your site…
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-5 w-5 fill-ink" /> Generate my website
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {showAdvanced && (
+                    <div className="space-y-5 border-t-2 border-dashed border-ink/25 pt-4">
+                      <div className="grid gap-5 lg:grid-cols-12">
+                        <div className="lg:col-span-7 space-y-4 b3 bg-cream/60 p-4 md:p-5">
+                          <div>
+                            <label htmlFor="site-brand-name" className="block text-xs font-black uppercase tracking-wider">
+                              Business name
+                            </label>
+                            <input
+                              id="site-brand-name"
+                              type="text"
+                              value={brandNameInput}
+                              onChange={(e) => setBrandNameInput(e.target.value)}
+                              className="input mt-1 font-bold text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="site-ai-prompt" className="block text-xs font-black uppercase tracking-wider">
+                              Extra direction (optional)
+                            </label>
+                            <textarea
+                              id="site-ai-prompt"
+                              rows={3}
+                              value={promptInput}
+                              onChange={(e) => setPromptInput(e.target.value)}
+                              placeholder="e.g. Emphasize weekend appointments and family-home packages"
+                              className="input mt-2 font-semibold text-sm resize-none"
+                            />
+                          </div>
+                        </div>
+                        <div className="lg:col-span-5 space-y-4 b3 bg-cream/60 p-4 md:p-5">
+                          <span className="block text-xs font-black uppercase tracking-wider mb-1.5">Customer tool</span>
+                          <div className="grid gap-1.5">
+                            {INTERACTIVE_APP_TEMPLATES.map((tpl) => (
+                              <button
+                                key={tpl.id}
+                                type="button"
+                                onClick={() => setSelectedAppType(tpl.id)}
+                                className={`text-left p-2.5 border-2 border-ink transition-all cursor-pointer flex items-start gap-2.5 ${
+                                  selectedAppType === tpl.id ? "bg-sun shadow-[2px_2px_0px_#000]" : "bg-paper hover:bg-white"
+                                }`}
+                              >
+                                <span className="text-lg leading-none mt-0.5">{tpl.emoji}</span>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-black leading-tight">{tpl.label}</p>
+                                  <p className="text-[11px] font-semibold text-ink/75 line-clamp-1">{tpl.description}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </div>
-
-                    {/* Interactive App Module & Design Vibe Pickers */}
-                    <div className="lg:col-span-5 space-y-4 b3 bg-cream/60 p-4 md:p-5">
                       <div>
-                        <span className="block text-xs font-black uppercase tracking-wider mb-1.5">
-                          Choose Built-In Interactive Web App Widget
-                        </span>
-                        <div className="grid gap-1.5">
-                          {INTERACTIVE_APP_TEMPLATES.map((tpl) => (
+                        <span className="block text-xs font-black uppercase tracking-wider mb-2">Visual vibe</span>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                          {WEBSITE_VIBES.map((v) => (
                             <button
-                              key={tpl.id}
+                              key={v.id}
                               type="button"
-                              onClick={() => setSelectedAppType(tpl.id)}
-                              className={`text-left p-2.5 border-2 border-ink transition-all cursor-pointer flex items-start gap-2.5 ${
-                                selectedAppType === tpl.id
-                                  ? "bg-sun shadow-[2px_2px_0px_#000]"
-                                  : "bg-paper hover:bg-white"
+                              onClick={() => setSelectedVibe(v.id)}
+                              className={`text-left p-3 border-2 border-ink cursor-pointer transition-all ${
+                                selectedVibe === v.id ? "bg-sun shadow-[3px_3px_0px_#000] -translate-y-0.5" : "bg-paper hover:bg-cream"
                               }`}
                             >
-                              <span className="text-lg leading-none mt-0.5">{tpl.emoji}</span>
-                              <div className="min-w-0">
-                                <p className="text-xs font-black leading-tight">{tpl.label}</p>
-                                <p className="text-[11px] font-semibold text-ink/75 line-clamp-1">{tpl.description}</p>
-                              </div>
+                              <p className="text-xs font-black">{v.name}</p>
+                              <p className="text-[11px] font-semibold text-ink/75 line-clamp-2 mt-0.5">{v.description}</p>
                             </button>
                           ))}
                         </div>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Aesthetic Vibe Bar */}
-                  <div>
-                    <span className="block text-xs font-black uppercase tracking-wider mb-2">
-                      Choose Visual Aesthetic &amp; Design System
-                    </span>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                      {WEBSITE_VIBES.map((v) => (
-                        <button
-                          key={v.id}
-                          type="button"
-                          onClick={() => setSelectedVibe(v.id)}
-                          className={`text-left p-3 border-2 border-ink cursor-pointer transition-all ${
-                            selectedVibe === v.id
-                              ? "bg-sun shadow-[3px_3px_0px_#000] -translate-y-0.5"
-                              : "bg-paper hover:bg-cream"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1 mb-1.5">
-                            <div className="flex gap-1">
-                              <span className="h-3.5 w-3.5 rounded-full border border-ink" style={{ background: v.previewColors.bg }} />
-                              <span className="h-3.5 w-3.5 rounded-full border border-ink" style={{ background: v.previewColors.primary }} />
-                              <span className="h-3.5 w-3.5 rounded-full border border-ink" style={{ background: v.previewColors.accent }} />
-                            </div>
-                            <span className="text-[10px] font-black uppercase bg-ink text-sun px-1.5 py-0.2">
-                              {v.badge}
-                            </span>
-                          </div>
-                          <p className="text-xs font-black">{v.name}</p>
-                          <p className="text-[11px] font-semibold text-ink/75 line-clamp-2 mt-0.5">{v.description}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-ink pt-4">
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-black uppercase text-emerald-800">
-                        Step 1 of 3 · Leads directly to Step 2 (Iterate &amp; Refine) ➔
-                      </p>
-                      <p className="text-xs font-extrabold text-muted">
-                        Click the yellow button to build your live site &amp; interactive calculator and automatically advance to Step 2!
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setActiveStudioTab("iterate")}
-                        className="btn btn-sm btn-quiet font-black text-xs cursor-pointer"
-                      >
-                        Skip to Step 2: Iterate ➔
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isGenerating}
-                        className="btn btn-yellow font-black text-sm sm:text-base px-7 py-3 cursor-pointer"
-                      >
-                        {isGenerating ? (
-                          <>
-                            <Loader2 className="h-5 w-5 animate-spin" /> Building Your Income Engine…
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-5 w-5 fill-ink" /> Build My Site &amp; Continue to Step 2 ➔
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
+                  )}
                 </form>
               )}
 
@@ -555,7 +544,7 @@ export default function SitePage({ slug }: { slug: string }) {
                         type="text"
                         value={iterationInput}
                         onChange={(e) => setIterationInput(e.target.value)}
-                        placeholder="e.g. Make it darker & futuristic, raise prices to $299+, add an ROI calculator, or focus on weekend bookings..."
+                        placeholder="e.g. Make the tone warmer, add weekend hours, or change the monthly plan to $189"
                         className="input flex-1 font-bold text-sm"
                       />
                       <button
@@ -763,8 +752,8 @@ export default function SitePage({ slug }: { slug: string }) {
           ===================================================================== */}
       <div
         style={{
-          background: vibeConfig.previewColors.bg,
-          color: vibeConfig.previewColors.text,
+          background: pageColors.bg,
+          color: pageColors.text,
           fontFamily: `"${data.theme.bodyFont || "Plus Jakarta Sans"}", system-ui, sans-serif`,
         }}
         className="flex-1 transition-colors duration-300"
@@ -773,7 +762,7 @@ export default function SitePage({ slug }: { slug: string }) {
         <div
           style={{
             background: isDarkVibe ? "#1E293B" : "#131313",
-            color: vibeConfig.previewColors.primary,
+            color: pageColors.primary,
           }}
           className="border-b-2 border-black px-4 py-2 text-center text-xs font-black uppercase tracking-[0.18em]"
         >
@@ -787,10 +776,10 @@ export default function SitePage({ slug }: { slug: string }) {
 
         {/* Navigation Header */}
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 border-b border-current/10">
-          <a href="#top" className="flex items-center gap-3 no-underline" style={{ color: vibeConfig.previewColors.text }}>
-            {(data.logo as Img)?.url && (
+          <a href="#top" className="flex items-center gap-3 no-underline" style={{ color: pageColors.text }}>
+            {((data.logo as Img)?.url || rawSite.logoUrl) && (
               <img
-                src={(data.logo as Img)!.url}
+                src={(data.logo as Img)?.url || rawSite.logoUrl}
                 alt={`${data.name} logo`}
                 className="h-12 w-12 rounded-xl border-2 border-black object-contain bg-white p-0.5 shadow-[2px_2px_0_#000]"
               />
@@ -808,16 +797,16 @@ export default function SitePage({ slug }: { slug: string }) {
             </div>
           </a>
           <nav className="hidden gap-7 text-sm font-bold md:flex">
-            <a href="#interactive-app" style={{ color: vibeConfig.previewColors.text }} className="hover:opacity-75">
+            <a href="#interactive-app" style={{ color: pageColors.text }} className="hover:opacity-75">
               Interactive App
             </a>
-            <a href="#services" style={{ color: vibeConfig.previewColors.text }} className="hover:opacity-75">
+            <a href="#services" style={{ color: pageColors.text }} className="hover:opacity-75">
               Packages
             </a>
-            <a href="#about" style={{ color: vibeConfig.previewColors.text }} className="hover:opacity-75">
+            <a href="#about" style={{ color: pageColors.text }} className="hover:opacity-75">
               Why Us
             </a>
-            <a href="#faq" style={{ color: vibeConfig.previewColors.text }} className="hover:opacity-75">
+            <a href="#faq" style={{ color: pageColors.text }} className="hover:opacity-75">
               FAQ
             </a>
           </nav>
@@ -827,11 +816,11 @@ export default function SitePage({ slug }: { slug: string }) {
               isBrutalist ? "border-2 border-black shadow-[4px_4px_0_#000]" : "rounded-full shadow-lg"
             }`}
             style={{
-              background: vibeConfig.previewColors.primary,
+              background: pageColors.primary,
               color: "#131313",
             }}
           >
-            {rawSite.hero?.cta ?? "Instant Quote ↓"}
+            {rawSite.hero?.cta ?? "Get started"}
           </a>
         </header>
 
@@ -844,12 +833,12 @@ export default function SitePage({ slug }: { slug: string }) {
                 isBrutalist ? "border-2 border-black shadow-[2px_2px_0_#000]" : "rounded-full"
               }`}
               style={{
-                background: vibeConfig.previewColors.accent,
+                background: pageColors.accent,
                 color: "#131313",
               }}
             >
               <Zap className="h-3.5 w-3.5 fill-current" />
-              {rawSite.hero?.eyebrow || `${(data as any).location || "Verified"} · Instant Online App`}
+              {rawSite.hero?.eyebrow || `${(data as any).location || "Local service"} · Clear pricing`}
             </span>
 
             <h1
@@ -870,18 +859,18 @@ export default function SitePage({ slug }: { slug: string }) {
                   isBrutalist ? "border-2 border-black shadow-[5px_5px_0_#000]" : "rounded-full shadow-xl"
                 }`}
                 style={{
-                  background: vibeConfig.previewColors.primary,
+                  background: pageColors.primary,
                   color: "#131313",
                 }}
               >
-                {rawSite.hero?.cta || "Try Interactive Calculator →"}
+                {rawSite.hero?.cta || "See a starting quote"}
               </a>
               <a
                 href="#services"
                 className={`px-6 py-3.5 font-extrabold text-sm uppercase no-underline border-2 ${
                   isBrutalist ? "border-black" : "rounded-full border-current/30"
                 }`}
-                style={{ color: vibeConfig.previewColors.text }}
+                style={{ color: pageColors.text }}
               >
                 {rawSite.hero?.secondaryCta || "See Packages"}
               </a>
@@ -891,9 +880,9 @@ export default function SitePage({ slug }: { slug: string }) {
             <div className="grid grid-cols-3 gap-3 pt-4 border-t border-current/15">
               {(
                 rawSite.hero?.stats ?? [
-                  { value: "4.9 ★", label: "Customer Rating" },
-                  { value: "< 60s", label: "Instant Estimate" },
-                  { value: "100%", label: "Guaranteed Quality" },
+                  { value: (data as any).location || "Local", label: "Service area" },
+                  { value: rawSite.services?.[0]?.price || "Listed", label: "Starting price" },
+                  { value: "Clear scope", label: "Agreed before we start" },
                 ]
               ).map((st, idx) => (
                 <div
@@ -901,7 +890,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   className={`p-3 ${
                     isBrutalist ? "border-2 border-black shadow-[2px_2px_0_#000]" : "rounded-xl border border-current/15"
                   }`}
-                  style={{ background: vibeConfig.previewColors.card }}
+                  style={{ background: pageColors.card }}
                 >
                   <p className="text-xl md:text-2xl font-black" style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}>
                     {st.value}
@@ -921,14 +910,14 @@ export default function SitePage({ slug }: { slug: string }) {
                   : "rounded-3xl border border-current/20 shadow-2xl"
               }`}
               style={{
-                background: vibeConfig.previewColors.card,
-                color: vibeConfig.previewColors.text,
+                background: pageColors.card,
+                color: pageColors.text,
               }}
             >
               <div className="flex items-center justify-between gap-2 pb-4 border-b-2 border-current/15">
                 <span
                   className="px-2.5 py-1 text-[11px] font-black uppercase border border-black"
-                  style={{ background: vibeConfig.previewColors.accent, color: "#131313" }}
+                  style={{ background: pageColors.accent, color: "#131313" }}
                 >
                   ⚡ Live Interactive Web App
                 </span>
@@ -953,7 +942,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   </label>
                   <span
                     className="px-3 py-1 text-sm font-black border border-black"
-                    style={{ background: vibeConfig.previewColors.primary, color: "#131313" }}
+                    style={{ background: pageColors.primary, color: "#131313" }}
                   >
                     {sliderValue} {appConfig.unitLabel}
                   </span>
@@ -992,8 +981,8 @@ export default function SitePage({ slug }: { slug: string }) {
                             : "border-current/25 opacity-80 hover:opacity-100"
                         }`}
                         style={{
-                          background: active ? vibeConfig.previewColors.primary : "transparent",
-                          color: active ? "#131313" : vibeConfig.previewColors.text,
+                          background: active ? pageColors.primary : "transparent",
+                          color: active ? "#131313" : pageColors.text,
                         }}
                       >
                         {opt.badge && (
@@ -1011,7 +1000,7 @@ export default function SitePage({ slug }: { slug: string }) {
               {/* Live Calculated Output Box */}
               <div
                 className="mt-6 p-5 border-2 border-black flex flex-col sm:flex-row items-center justify-between gap-4"
-                style={{ background: vibeConfig.previewColors.accent, color: "#131313" }}
+                style={{ background: pageColors.accent, color: "#131313" }}
               >
                 <div>
                   <span className="text-[11px] font-black uppercase tracking-wider block">
@@ -1067,12 +1056,12 @@ export default function SitePage({ slug }: { slug: string }) {
                       ? "border-[3px] border-black shadow-[6px_6px_0_#000]"
                       : "rounded-2xl border border-current/15 shadow-lg"
                   }`}
-                  style={{ background: vibeConfig.previewColors.card }}
+                  style={{ background: pageColors.card }}
                 >
                   <div>
                     <span
                       className="inline-block px-2.5 py-0.5 text-[11px] font-black uppercase border border-black"
-                      style={{ background: vibeConfig.previewColors.primary, color: "#131313" }}
+                      style={{ background: pageColors.primary, color: "#131313" }}
                     >
                       {feat.badge}
                     </span>
@@ -1111,7 +1100,7 @@ export default function SitePage({ slug }: { slug: string }) {
                 <div>
                   <span
                     className="inline-block px-3 py-1 text-xs font-black uppercase border border-black mb-2"
-                    style={{ background: vibeConfig.previewColors.accent, color: "#131313" }}
+                    style={{ background: pageColors.accent, color: "#131313" }}
                   >
                     Transparent Flat Pricing
                   </span>
@@ -1139,8 +1128,8 @@ export default function SitePage({ slug }: { slug: string }) {
                           : "rounded-2xl border border-white/20"
                       }`}
                       style={{
-                        background: isFeatured ? vibeConfig.previewColors.primary : vibeConfig.previewColors.card,
-                        color: isFeatured ? "#131313" : vibeConfig.previewColors.text,
+                        background: isFeatured ? pageColors.primary : pageColors.card,
+                        color: isFeatured ? "#131313" : pageColors.text,
                       }}
                     >
                       <div>
@@ -1216,11 +1205,11 @@ export default function SitePage({ slug }: { slug: string }) {
                   className={`p-6 ${
                     isBrutalist ? "border-2 border-black shadow-[4px_4px_0_#000]" : "rounded-2xl border border-current/15"
                   }`}
-                  style={{ background: vibeConfig.previewColors.card }}
+                  style={{ background: pageColors.card }}
                 >
                   <span
                     className="grid h-12 w-12 place-items-center rounded-full text-lg font-black border-2 border-black"
-                    style={{ background: vibeConfig.previewColors.primary, color: "#131313" }}
+                    style={{ background: pageColors.primary, color: "#131313" }}
                   >
                     {i + 1}
                   </span>
@@ -1237,40 +1226,31 @@ export default function SitePage({ slug }: { slug: string }) {
           </section>
         )}
 
-        {/* CUSTOMER TESTIMONIALS & SOCIAL PROOF */}
-        {!!rawSite.testimonials?.length && (
+        {/* HONEST TRUST SIGNALS */}
+        {!!rawSite.trustSignals?.length && (
           <section className="mx-auto max-w-6xl px-5 pb-20">
             <h2
               className="text-3xl md:text-4xl font-black mb-8"
               style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}
             >
-              Loved by Customers
+              What you can count on
             </h2>
-            <div className="grid gap-6 md:grid-cols-3">
-              {rawSite.testimonials.map((tItem, i) => (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {rawSite.trustSignals.map((item) => (
                 <div
-                  key={i}
-                  className={`p-6 flex flex-col justify-between ${
+                  key={item.title}
+                  className={`p-6 ${
                     isBrutalist ? "border-2 border-black shadow-[4px_4px_0_#000]" : "rounded-2xl border border-current/15"
                   }`}
-                  style={{ background: vibeConfig.previewColors.card }}
+                  style={{ background: pageColors.card }}
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-amber-500 font-black text-sm">★★★★★</span>
-                      <span
-                        className="px-2 py-0.5 text-[10px] font-black uppercase border border-black"
-                        style={{ background: vibeConfig.previewColors.accent, color: "#131313" }}
-                      >
-                        {tItem.metric}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold leading-relaxed">"{tItem.quote}"</p>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-current/10 text-xs">
-                    <p className="font-black">{tItem.author}</p>
-                    <p className="opacity-70">{tItem.role}</p>
-                  </div>
+                  <h3
+                    className="text-lg font-black"
+                    style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}
+                  >
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm font-semibold leading-relaxed opacity-85">{item.body}</p>
                 </div>
               ))}
             </div>
@@ -1296,11 +1276,11 @@ export default function SitePage({ slug }: { slug: string }) {
                 <li
                   key={b}
                   className="flex items-center gap-3 p-3.5 border-2 border-current/20 font-bold text-sm sm:text-base"
-                  style={{ background: vibeConfig.previewColors.card }}
+                  style={{ background: pageColors.card }}
                 >
                   <span
                     className="grid h-6 w-6 shrink-0 place-items-center border border-black text-xs font-black"
-                    style={{ background: vibeConfig.previewColors.accent, color: "#131313" }}
+                    style={{ background: pageColors.accent, color: "#131313" }}
                   >
                     ✓
                   </span>
@@ -1347,7 +1327,7 @@ export default function SitePage({ slug }: { slug: string }) {
             <div>
               <span
                 className="inline-block px-3 py-1 text-xs font-black uppercase border border-black mb-3"
-                style={{ background: vibeConfig.previewColors.primary, color: "#131313" }}
+                style={{ background: pageColors.primary, color: "#131313" }}
               >
                 Direct Priority Booking
               </span>
@@ -1372,7 +1352,7 @@ export default function SitePage({ slug }: { slug: string }) {
               className={`p-6 md:p-8 ${
                 isBrutalist ? "border-[3px] border-black shadow-[8px_8px_0_#fde047]" : "rounded-2xl shadow-2xl"
               }`}
-              style={{ background: vibeConfig.previewColors.card, color: vibeConfig.previewColors.text }}
+              style={{ background: pageColors.card, color: pageColors.text }}
             >
               {sent ? (
                 <div className="py-10 text-center space-y-3">
@@ -1453,7 +1433,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   <button
                     disabled={submit.isPending}
                     className="w-full py-4 px-6 font-black text-sm uppercase tracking-wider border-2 border-black shadow-[4px_4px_0_#000] cursor-pointer disabled:opacity-60"
-                    style={{ background: vibeConfig.previewColors.primary, color: "#131313" }}
+                    style={{ background: pageColors.primary, color: "#131313" }}
                   >
                     {submit.isPending ? "Sending…" : rawSite.contact?.button ?? "Claim My Quote & Book Now →"}
                   </button>
@@ -1481,7 +1461,7 @@ export default function SitePage({ slug }: { slug: string }) {
                 ✨ Edit &amp; Iterate This Site with AI
               </button>
             )}
-            <a href="/" style={{ color: vibeConfig.previewColors.text }} className="underline">
+            <a href="/" style={{ color: pageColors.text }} className="underline">
               Powered by 1 Click Business
             </a>
           </div>
