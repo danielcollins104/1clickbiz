@@ -366,10 +366,10 @@ export default function DashboardPage() {
                 </h2>
               </div>
               <div className="flex flex-wrap gap-2.5">
-                <Link to={`/dashboard/idea-wizard?b=${bizId}`} className="btn btn-sm bg-paper text-xs font-black">
+                <Link to={`/dashboard/idea-wizard?b=${bizId}`} className="btn btn-sm bg-paper text-ink text-xs font-black">
                   1. Review Idea &amp; Plan (#01–#03)
                 </Link>
-                <Link to={`/dashboard/logo-generation?b=${bizId}`} className="btn btn-sm bg-paper text-xs font-black">
+                <Link to={`/dashboard/logo-generation?b=${bizId}`} className="btn btn-sm bg-paper text-ink text-xs font-black">
                   2. Pick Name &amp; Logo (#04–#06)
                 </Link>
                 {siteReady && (
