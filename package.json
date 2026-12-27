@@ -8,6 +8,7 @@
     "build:web": "cd packages/web && npm run build",
     "start": "cd packages/web && npm run dev",
     "typecheck": "turbo typecheck",
+    "test": "cd packages/web && bun run test",
     "lint": "runkit lint",
     "lint:fix": "runkit lint --fix"
   },

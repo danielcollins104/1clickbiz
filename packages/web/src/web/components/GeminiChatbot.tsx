@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useFirebase } from "../context/FirebaseContext";
 import { useNotebook } from "../context/NotebookContext";
+import { authHeaders } from "../lib/auth";
 import { ReadAloudButton } from "./ReadAloudButton";
 
 export type RoleMode = "general" | "complex" | "fast" | "investor" | "marketing";
@@ -397,7 +398,7 @@ export function GeminiChatbot({
       try {
         const response = await fetch("/api/gemini/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders() },
           body: JSON.stringify({
             messages: payloadMessages,
             role: currentRole,
