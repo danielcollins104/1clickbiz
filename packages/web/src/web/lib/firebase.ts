@@ -66,25 +66,24 @@ async function syncUserDocToFirestore(user: User, fallbackName?: string) {
   }
 }
 
-export async function syncGoogleSessionToBackend(userData: {
-  email: string;
-  name?: string;
-  image?: string;
-  uid?: string;
-}) {
+export async function syncGoogleSessionToBackend(user: User) {
+  const email =
+    user.email ||
+    (user.isAnonymous ? `guest_${user.uid}@anonymous.invalid` : "");
   // Always persist client-side session so static deployments (GitHub Pages) stay signed in
   const local = setLocalSession({
-    id: userData.uid,
-    email: userData.email,
-    name: userData.name,
-    image: userData.image,
+    id: user.uid,
+    email: email || `guest_${user.uid}@anonymous.invalid`,
+    name: user.displayName || undefined,
+    image: user.photoURL,
   });
 
   try {
+    const idToken = await user.getIdToken();
     const res = await fetch("/api/auth/google-sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(userData),
+      body: JSON.stringify({ idToken }),
     });
     if (!res.ok) {
       return { token: "local-session", user: local.user };
@@ -110,16 +109,11 @@ export async function signInWithGoogle() {
     const result = await signInWithPopup(auth, googleProvider);
     if (result.user) {
       await syncUserDocToFirestore(result.user);
-      await syncGoogleSessionToBackend({
-        email: result.user.email || "",
-        name: result.user.displayName || undefined,
-        image: result.user.photoURL || undefined,
-        uid: result.user.uid,
-      });
+      await syncGoogleSessionToBackend(result.user);
     }
     return result.user;
   } catch (error: any) {
-    console.warn("Google popup sign-in fallback:", error?.code || error);
+    console.warn("Google popup sign-in failed:", error?.code || error);
     throw error;
   }
 }
@@ -139,11 +133,7 @@ export async function signUpWithFirebaseEmail(
       // Non-fatal if profile update fails
     }
     await syncUserDocToFirestore(credential.user, displayName);
-    await syncGoogleSessionToBackend({
-      email: cleanEmail,
-      name: displayName,
-      uid: credential.user.uid,
-    });
+    await syncGoogleSessionToBackend(credential.user);
   }
   return credential.user;
 }
@@ -155,12 +145,7 @@ export async function signInWithFirebaseEmail(email: string, password: string) {
     const displayName =
       credential.user.displayName || cleanEmail.split("@")[0] || "Founder";
     await syncUserDocToFirestore(credential.user, displayName);
-    await syncGoogleSessionToBackend({
-      email: cleanEmail,
-      name: displayName,
-      image: credential.user.photoURL || undefined,
-      uid: credential.user.uid,
-    });
+    await syncGoogleSessionToBackend(credential.user);
   }
   return credential.user;
 }
@@ -169,11 +154,7 @@ export async function signInGuest() {
   const credential = await signInAnonymously(auth);
   if (credential.user) {
     await syncUserDocToFirestore(credential.user, "Guest Founder");
-    await syncGoogleSessionToBackend({
-      email: `guest_${credential.user.uid.slice(0, 8)}@1click.business`,
-      name: "Guest Founder",
-      uid: credential.user.uid,
-    });
+    await syncGoogleSessionToBackend(credential.user);
   }
   return credential.user;
 }

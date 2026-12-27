@@ -104,7 +104,7 @@ const LAUNCH_PHASES = [
   {
     step: "PHASE 4",
     title: "Make It Legal, Get Funded & Earn Real Income!",
-    subtitle: "Check off your legal setup, apply for grants, manage incoming customer inquiries in your CRM, and ask Solomon™ how to grow your income daily.",
+    subtitle: "Check off your legal setup, apply for grants, review incoming customer inquiries, and ask Solomon™ how to grow your income daily.",
     nextHint: "🎉 Goal Reached: Your Business Is Live & Built for Financial Independence!",
     bg: "bg-paper",
     slugs: ["launch-checklist", "funding-finder", "ai-advisor"],
@@ -367,10 +367,10 @@ export default function DashboardPage() {
                 </h2>
               </div>
               <div className="flex flex-wrap gap-2.5">
-                <Link to={`/dashboard/idea-wizard?b=${bizId}`} className="btn btn-sm bg-paper text-xs font-black">
+                <Link to={`/dashboard/idea-wizard?b=${bizId}`} className="btn btn-sm bg-paper text-ink text-xs font-black">
                   1. Review Idea &amp; Plan (#01–#03)
                 </Link>
-                <Link to={`/dashboard/logo-generation?b=${bizId}`} className="btn btn-sm bg-paper text-xs font-black">
+                <Link to={`/dashboard/logo-generation?b=${bizId}`} className="btn btn-sm bg-paper text-ink text-xs font-black">
                   2. Pick Name &amp; Logo (#04–#06)
                 </Link>
                 {siteReady && (
@@ -414,7 +414,7 @@ export default function DashboardPage() {
                 </select>
               </div>
             )}
-            <span className="chip bg-paper">{owned.size} of 13 tools unlocked</span>
+            <span className="chip bg-paper">{owned.size} of {TOOLS.length} tools unlocked</span>
             {gens && (
               <span className="chip bg-cream">
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={3} /> {gens.remaining} / {gens.granted} AI generations left
