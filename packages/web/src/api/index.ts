@@ -18,6 +18,10 @@ import {
   generateWithSearchGrounding,
   generateWithMapsGrounding,
 } from "./services/gemini";
+import {
+  emailFromVerifiedIdentity,
+  verifyFirebaseIdToken,
+} from "./lib/firebase-token";
 
 export const router = {
   admin,
@@ -35,17 +39,33 @@ export type AppRouterClient = RouterClient<AppRouter>;
 
 const app = createApp(router);
 
+async function requireUserSession(headers: Headers) {
+  return auth.api.getSession({ headers });
+}
+
 // Google Auth session synchronizer (bridges Google / Firebase Auth directly to backend session)
 app.post("/api/auth/google-sync", async (c) => {
   try {
-    const body = await c.req.json();
-    const email = (body.email || "").trim().toLowerCase();
-    if (!email) {
-      return c.json({ error: "Email is required" }, 400);
+    const body = await c.req.json().catch(() => null);
+    const idToken = typeof body?.idToken === "string" ? body.idToken.trim() : "";
+    if (!idToken) {
+      return c.json({ error: "Unauthorized" }, 401);
     }
-    const name = (body.name || "").trim() || email.split("@")[0] || "Founder";
-    const image = body.image || null;
-    const uid = body.uid || null;
+
+    let identity;
+    try {
+      identity = await verifyFirebaseIdToken(idToken);
+    } catch {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+
+    const email = emailFromVerifiedIdentity(identity);
+    if (!email) {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+    const name = (identity.name || "").trim() || email.split("@")[0] || "Founder";
+    const image = identity.picture || null;
+    const uid = identity.uid;
 
     // Check if user exists in SQLite DB
     const existingUsers = await db.select().from(user).where(eq(user.email, email)).limit(1);
@@ -57,7 +77,7 @@ app.post("/api/auth/google-sync", async (c) => {
         id: newUserId,
         name,
         email,
-        emailVerified: true,
+        emailVerified: identity.emailVerified,
         image,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -67,7 +87,7 @@ app.post("/api/auth/google-sync", async (c) => {
       await db.update(user).set({
         name: targetUser.name || name,
         image: targetUser.image || image,
-        emailVerified: true,
+        emailVerified: identity.emailVerified || targetUser.emailVerified,
         updatedAt: new Date(),
       }).where(eq(user.id, targetUser.id));
     }
@@ -114,6 +134,8 @@ app.post("/api/agent/messages", (c) => advisorHandler(c.req.raw));
 
 // Gemini Multi-turn Chatbot endpoint
 app.post("/api/gemini/chat", async (c) => {
+  const session = await requireUserSession(c.req.raw.headers);
+  if (!session) return c.json({ error: "Unauthorized" }, 401);
   try {
     const body = await c.req.json();
     const result = await generateChatMessage({
@@ -135,6 +157,8 @@ app.post("/api/gemini/chat", async (c) => {
 
 // Gemini Google Search Grounding endpoint
 app.post("/api/gemini/search-grounding", async (c) => {
+  const session = await requireUserSession(c.req.raw.headers);
+  if (!session) return c.json({ error: "Unauthorized" }, 401);
   try {
     const body = await c.req.json();
     const result = await generateWithSearchGrounding(
@@ -153,6 +177,8 @@ app.post("/api/gemini/search-grounding", async (c) => {
 
 // Gemini Google Maps Grounding endpoint
 app.post("/api/gemini/maps-grounding", async (c) => {
+  const session = await requireUserSession(c.req.raw.headers);
+  if (!session) return c.json({ error: "Unauthorized" }, 401);
   try {
     const body = await c.req.json();
     const result = await generateWithMapsGrounding(body.prompt || "", body.location);

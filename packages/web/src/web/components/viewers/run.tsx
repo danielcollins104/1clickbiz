@@ -6,6 +6,7 @@ import { useNotebook } from "../../context/NotebookContext";
 import { AUTO_TASKS } from "../../../api/catalog";
 import { toolBySlug } from "../../lib/tools";
 import { errorMessage, useAddLead, useLeads, useRegenerate, useRemoveLead, useToggleTask, useUpdateLead } from "../../queries/business";
+import { authHeaders } from "../../lib/auth";
 import { ExtLink, Section, type ViewerProps } from "./common";
 
 /* ---------------- 10 Launch Checklist ---------------- */
@@ -118,7 +119,7 @@ export function FundingViewer({ content: c }: ViewerProps) {
     try {
       const res = await fetch("/api/gemini/search-grounding", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
           prompt: `Find active small business grants, subsidies, and financing programs matching: ${q}. Detail requirements, amounts, and source citations.`,
         }),

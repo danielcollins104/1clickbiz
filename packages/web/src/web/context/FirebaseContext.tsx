@@ -70,15 +70,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setLoading(false);
-      if (currentUser?.email) {
+      if (currentUser) {
         const existingToken = localStorage.getItem("runable.managed-auth.token");
         if (!existingToken) {
-          syncGoogleSessionToBackend({
-            email: currentUser.email,
-            name: currentUser.displayName || undefined,
-            image: currentUser.photoURL || undefined,
-            uid: currentUser.uid,
-          });
+          syncGoogleSessionToBackend(currentUser);
         }
       }
     });

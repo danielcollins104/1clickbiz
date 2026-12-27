@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
-import { ArrowRight, Loader2, Zap } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { authClient, authenticateLocalEmail, captureToken, setLocalSession } from "../lib/auth";
 import { PageLoader } from "../components/protected-route";
 import { useFirebase } from "../context/FirebaseContext";
-import { formatFirebaseAuthError, syncGoogleSessionToBackend } from "../lib/firebase";
+import { formatFirebaseAuthError } from "../lib/firebase";
 import { useSession } from "../queries/business";
 
 function GoogleMark() {
@@ -56,23 +56,8 @@ export default function LoginPage() {
       if (e?.code === "auth/popup-closed-by-user") {
         // User closed the popup, no error needed
       } else {
-        // Fallback to 1-Click Sign-in automatically if popup or domain check fails
-        await fastTrackSignIn("danielcollins104@gmail.com", "Daniel Collins");
+        setError("Google sign-in failed. Please try again or use email.");
       }
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const fastTrackSignIn = async (fastEmail: string, fastName?: string) => {
-    setError(null);
-    setBusy("google");
-    try {
-      await syncGoogleSessionToBackend({ email: fastEmail, name: fastName });
-      setLocation(safeNext);
-    } catch (err: any) {
-      setLocalSession({ email: fastEmail, name: fastName });
-      setLocation(safeNext);
     } finally {
       setBusy(null);
     }
@@ -180,19 +165,6 @@ export default function LoginPage() {
             {busy === "google" ? <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} /> : <GoogleMark />}
             Continue with Google
           </button>
-
-          <div className="mt-3">
-            <button
-              type="button"
-              onClick={() => fastTrackSignIn("danielcollins104@gmail.com", "Daniel Collins")}
-              disabled={!!busy}
-              className="w-full text-xs font-black uppercase tracking-wider text-ink bg-sun hover:bg-cream py-2.5 px-3 border-2 border-ink shadow-[2.5px_2.5px_0px_#000] hover:shadow-[1px_1px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] flex items-center justify-center gap-2 transition-all cursor-pointer"
-              title="1-Click Fast Sign-in as danielcollins104@gmail.com"
-            >
-              <Zap className="h-4 w-4 fill-ink text-ink" />
-              <span>1-Click Sign-in: <strong>danielcollins104@gmail.com</strong></span>
-            </button>
-          </div>
 
           <div className="my-5 flex items-center gap-3 text-xs font-extrabold uppercase">
             <span className="h-[3px] flex-1 bg-ink" /> or email <span className="h-[3px] flex-1 bg-ink" />

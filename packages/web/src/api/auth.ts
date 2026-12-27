@@ -4,6 +4,7 @@ import { expo } from "@better-auth/expo";
 import { runableManagedAuth } from "@runablehq/managed-auth/server";
 import { Autumn } from "autumn-js";
 import { db } from "./database";
+import { resolveBetterAuthSecret } from "./lib/auth-secret";
 import { appUrl, emailEnabled, notify } from "./services/email";
 
 const autumnSdk = new Autumn();
@@ -22,7 +23,7 @@ export const auth = betterAuth({
     },
   },
   user: { additionalFields: { onboarding: { type: "json", required: false, input: false } } },
-  secret: process.env.BETTER_AUTH_SECRET || "default_better_auth_secret_dev_32_chars_min",
+  secret: resolveBetterAuthSecret(),
   trustedOrigins: (request) => {
     const origin = request?.headers.get("origin");
     return origin ? [origin] : ["*"];
