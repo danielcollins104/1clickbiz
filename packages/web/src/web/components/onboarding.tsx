@@ -14,7 +14,7 @@ function Kw({ children }: { children: ReactNode }) {
 function PayoffPhrase({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-block bg-sun border-[2.5px] border-ink px-2 py-0.5 font-black uppercase tracking-wide text-ink shadow-[3px_3px_0px_#131313] ${className}`}
+      className={`inline-block whitespace-nowrap bg-sun border-[2.5px] border-ink px-2 py-0.5 font-black uppercase tracking-wide text-ink shadow-[3px_3px_0px_#131313] ${className}`}
     >
       live cash flowing business
     </span>
@@ -140,7 +140,7 @@ export function Onboarding({
       ),
       desc: (
         <>
-          You officially claimed your <Kw>workspace</Kw>. Continue into the next box.
+          You officially claimed your <Kw>workspace</Kw>.
         </>
       ),
       nextHint: (
@@ -158,7 +158,7 @@ export function Onboarding({
       desc: (
         <>
           Activate all 13 AI builders so your plan, brand, website, and ads build{" "}
-          <Kw>automatically</Kw>. Then move into the next box.
+          <Kw>automatically</Kw>.
         </>
       ),
       nextHint: (
@@ -175,8 +175,8 @@ export function Onboarding({
       ),
       desc: (
         <>
-          Share your skills, budget, and location in <Kw>60 seconds</Kw>. Once you click submit, head
-          straight into the next box.
+          Share your skills, budget, and location in <Kw>60 seconds</Kw>. Once you click submit, the
+          next box is ready.
         </>
       ),
       nextHint: (
@@ -194,7 +194,7 @@ export function Onboarding({
       desc: (
         <>
           Check off your favorite idea card facets, pick your <Kw>business name</Kw>, and lock in your{" "}
-          <Kw>logo</Kw>. Then go into the next box.
+          <Kw>logo</Kw>.
         </>
       ),
       nextHint: (
@@ -212,7 +212,7 @@ export function Onboarding({
       desc: (
         <>
           Use the Generative AI Builder to create, iterate until you love it, and{" "}
-          <Kw>publish free</Kw>! Then finish at the last box.
+          <Kw>publish free</Kw>!
         </>
       ),
       nextHint: (
@@ -243,43 +243,45 @@ export function Onboarding({
 
   return (
     <section className="b3 hard mb-8 bg-paper">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-ink bg-sun/40 p-5">
-        <div className="max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 bg-ink px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-sun">
-              <Sparkles className="h-3 w-3 text-mint" /> Day 1 of Your Financial Independence
-            </span>
-            <span className="bg-mint border border-ink px-2 py-0.5 text-xs font-black uppercase tracking-wider text-ink">
-              {done} of 6 steps complete
-            </span>
+      <header className="border-b-[3px] border-ink bg-sun/40 p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 bg-ink px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-sun">
+                <Sparkles className="h-3 w-3 text-mint" /> Day 1 of Your Financial Independence
+              </span>
+              <span className="bg-mint border border-ink px-2 py-0.5 text-xs font-black uppercase tracking-wider text-ink">
+                {done} of 6 steps complete
+              </span>
+            </div>
+            <h2 className="display mt-2 text-2xl md:text-4xl">
+              Your Step-by-Step Path to Real Income &amp; Freedom.
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm font-bold text-ink/85 leading-relaxed">
+              Each box below leads directly into the next! Don’t overthink it—follow the numbered path.
+              Once you complete Step 6, you own a <PayoffPhrase className="mx-0.5 text-[11px] sm:text-xs align-middle" />{" "}
+              built to bring real income into your life!
+            </p>
           </div>
-          <h2 className="display mt-2 text-2xl md:text-4xl">
-            Your Step-by-Step Path to Real Income &amp; Freedom.
-          </h2>
-          <p className="mt-1.5 text-xs sm:text-sm font-bold text-ink/85 leading-relaxed">
-            Each box below leads directly into the next! Don’t overthink it—follow the numbered path.
-            Once you complete Step 6, you own a <PayoffPhrase className="mx-0.5 text-[11px] sm:text-xs align-middle" />{" "}
-            built to bring real income into your life!
-          </p>
-          <StepFlowRail steps={steps} />
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:block w-36 h-4 border-2 border-ink bg-white">
-            <div
-              className="h-full bg-mint transition-all"
-              style={{ width: `${Math.round((done / steps.length) * 100)}%` }}
-            />
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="hidden sm:block w-36 h-4 border-2 border-ink bg-white">
+              <div
+                className="h-full bg-mint transition-all"
+                style={{ width: `${Math.round((done / steps.length) * 100)}%` }}
+              />
+            </div>
+            <button
+              className="btn btn-sm btn-quiet !p-2"
+              aria-label="Dismiss getting-started checklist"
+              title="Hide launch guide"
+              disabled={update.isPending}
+              onClick={() => update.mutate({ dismissed: true })}
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            className="btn btn-sm btn-quiet !p-2"
-            aria-label="Dismiss getting-started checklist"
-            title="Hide launch guide"
-            disabled={update.isPending}
-            onClick={() => update.mutate({ dismissed: true })}
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
+        <StepFlowRail steps={steps} />
       </header>
 
       {/* Full-width Financial Independence Momentum Banner right above the steps */}
@@ -335,14 +337,8 @@ export function Onboarding({
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-black text-ink bg-cream/80 border border-ink/20 px-2 py-1.5">
                   <StepGlyph n={i + 1} done={steps[i]} current={isCurrent} size="sm" />
                   <FlowArrow compact />
-                  {nextStep ? (
-                    <>
-                      <StepGlyph n={nextStep} size="sm" />
-                      <span className="min-w-0 leading-snug">{item.nextHint}</span>
-                    </>
-                  ) : (
-                    <span className="min-w-0 leading-snug">{item.nextHint}</span>
-                  )}
+                  {nextStep ? <StepGlyph n={nextStep} size="sm" /> : null}
+                  <span className="min-w-0 leading-snug">{item.nextHint}</span>
                 </div>
               </div>
 
