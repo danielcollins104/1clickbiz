@@ -6,8 +6,8 @@ import { ProductIcon } from "../components/product-art";
 import { StepNav } from "../components/StepNav";
 import { EDIT_HINTS, UPSTREAM, VIEWERS } from "../components/viewers";
 import { STATUS, TOOLS, toolBySlug } from "../lib/tools";
-import { money } from "../lib/format";
-import { useCart } from "../lib/cart";
+import { canExportOrPublish, canUseTool } from "../lib/access";
+import { PartnerNextSteps } from "../components/PartnerNextSteps";
 import { errorMessage, useAccess, useBusiness, useBusinesses, useChoose, useRebuild, useRegenerate } from "../queries/business";
 
 const NEXT_WAVE: Record<string, string> = {
@@ -28,7 +28,7 @@ const TOOL_USER_TIPS: Record<string, { whatItDoes: string; howToUse: string }> =
   },
   "business-plan": {
     whatItDoes: "Builds your executive summary, pricing tiers, cost structure, break-even target, and 3-month launch roadmap.",
-    howToUse: "Read through your pricing and 90-day milestones. Want higher prices or a different revenue model? Type it in the 'Change it' box below.",
+    howToUse: "This builds a complete business plan you can hand to a bank or the Small Business Administration when you apply for a loan. Read through your pricing and 90-day milestones. Want higher prices or a different revenue model? Type it in the 'Change it' box below.",
   },
   "brand-generator": {
     whatItDoes: "Defines your mission statement, positioning, voice rules, and 30-second elevator pitch.",
@@ -43,8 +43,8 @@ const TOOL_USER_TIPS: Record<string, { whatItDoes: string; howToUse: string }> =
     howToUse: "Select your primary logo concept below—it will appear in the header of your live website.",
   },
   "website-generator": {
-    whatItDoes: "Generative AI Website & Interactive Web App Studio — create your site, iterate unlimited times until satisfied, and host free on our site or your custom domain.",
-    howToUse: "Use the Generative AI Builder Form below to create or iterate your site and interactive calculator, or click 'Open Full Live Site & Studio' to open /sites/your-name.",
+    whatItDoes: "Builds a complete website from the business you already created: name, offer, pricing, brand, colors, and logo.",
+    howToUse: "Click Generate my website. Optional customization stays tucked away. After that, type a plain-English change such as warmer tone, weekend hours, or a new price.",
   },
   "ad-generator": {
     whatItDoes: "Creates ready-to-paste Facebook, Instagram, and Google Search ad copy and targeting angles.",
@@ -82,7 +82,6 @@ export default function ToolPage({ slug }: { slug: string }) {
   const regenerate = useRegenerate();
   const rebuild = useRebuild();
   const choose = useChoose();
-  const { add } = useCart();
   const [instruction, setInstruction] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [offerRebuild, setOfferRebuild] = useState(false);
@@ -102,7 +101,8 @@ export default function ToolPage({ slug }: { slug: string }) {
   const nextTool = currentIdx >= 0 && currentIdx < TOOLS.length - 1 ? TOOLS[currentIdx + 1] : null;
   const tip = TOOL_USER_TIPS[slug];
 
-  const owned = access?.tools.includes(slug) ?? false;
+  const owned = canUseTool(slug, access);
+  const paid = canExportOrPublish(access);
   const asset = data?.assets[slug];
   const statuses = Object.fromEntries(Object.entries(data?.assets ?? {}).map(([k, v]) => [k, v.status]));
   const running = regenerate.isPending || asset?.status === "running";
@@ -252,10 +252,10 @@ export default function ToolPage({ slug }: { slug: string }) {
               <h2 className="display mt-4 text-4xl">Unlock {tool.name}</h2>
               <p className="mt-3 max-w-xl font-semibold">{tool.description}</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link to="/cart" className="btn" onClick={() => add(tool, { open: false })}>
-                  Subscribe · {money(tool.price)}/mo <ArrowUpRight className="h-5 w-5" strokeWidth={3} />
+                <Link to="/pricing" className="btn">
+                  Unlock with Launch Pass · $49 once <ArrowUpRight className="h-5 w-5" strokeWidth={3} />
                 </Link>
-                <Link to="/product/phase-1-launch" className="btn btn-quiet">All 13 for $99/mo</Link>
+                <Link to="/start" className="btn btn-quiet">Preview free first</Link>
               </div>
             </div>
           </div>
@@ -344,9 +344,11 @@ export default function ToolPage({ slug }: { slug: string }) {
                   statuses={statuses}
                   choose={onChoose}
                   choosing={choose.isPending}
+                  paid={paid}
                 />
               )}
             </div>
+            {(slug === "business-plan" || slug === "funding-finder") && content && <div className="mt-8"><PartnerNextSteps /></div>}
 
             {/* Bottom Guided Step-by-Step Footer Navigation */}
             <div className="b3 hard mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 bg-paper p-5">

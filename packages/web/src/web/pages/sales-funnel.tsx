@@ -163,11 +163,10 @@ export default function SalesFunnelPage() {
   const annualProjectedIncome = quiz.incomeGoal * 12;
 
   const bundleOwned = access?.plans.some(
-    (p) => p.planId === "phase_1_launch" && p.status === "active"
+    (p: { status: string; planId: string }) => p.status === "active" && (p.planId === "launch_pass" || p.planId === "phase_1_launch" || p.planId.startsWith("keep_it_live"))
   );
 
-  const displayPrice = (monthly: number) =>
-    quiz.billingCycle === "annual" ? Math.round(monthly * 0.8) : monthly;
+  const displayPrice = (_monthly: number) => 49;
 
   const handleSaveBlueprintToNotebook = () => {
     const content = [
@@ -213,14 +212,16 @@ export default function SalesFunnelPage() {
 
     setIsCheckingOut(true);
     checkout.mutate(
-      { slugs: productsToBuy.map((p) => p.slug) },
+      { slugs: ["launch-pass"], interval: "month" },
       {
         onSuccess: (res) => {
           setIsCheckingOut(false);
           if (res.url) {
             window.location.href = res.url;
-          } else {
+          } else if (res.alreadyOwned) {
             navigate("/dashboard?checkout=success");
+          } else {
+            setSubError("Could not start automated checkout. Payment was not verified.");
           }
         },
         onError: (e) => {
@@ -376,7 +377,7 @@ export default function SalesFunnelPage() {
                         className="h-full w-full object-cover"
                       />
                       <span className="absolute top-2 right-2 bg-sun text-ink border border-ink px-2 py-0.5 text-[10px] font-black uppercase">
-                        16 AI Engines Live
+                        8 Launch Engines Live
                       </span>
                     </div>
                   </div>
@@ -1036,7 +1037,7 @@ export default function SalesFunnelPage() {
                           quiz.billingCycle === "annual" ? "bg-ink text-sun" : "text-ink"
                         }`}
                       >
-                        Annual ($79/mo · Save 20%)
+                        Keep It Live annual is on Pricing
                       </button>
                     </div>
                   </div>
@@ -1069,7 +1070,7 @@ export default function SalesFunnelPage() {
 
                     <ul className="mt-4 space-y-2 text-xs font-bold text-cream border-y border-sun/30 py-4">
                       <li className="flex items-center justify-between">
-                        <span>✓ All 13 AI Launch Engines</span>
+                        <span>✓ Launch Pass · $49 once</span>
                         <span className="text-mint">Included</span>
                       </li>
                       <li className="flex items-center justify-between">
@@ -1098,7 +1099,7 @@ export default function SalesFunnelPage() {
                       <span className="text-xs font-black uppercase">Total Due Today:</span>
                       <span className="display text-5xl text-sun">
                         {money(displayPrice(bundle.price))}
-                        <span className="text-xs font-sans text-cream/80">/mo</span>
+                        <span className="text-xs font-sans text-cream/80"> once</span>
                       </span>
                     </div>
 

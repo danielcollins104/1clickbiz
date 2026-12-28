@@ -732,7 +732,7 @@ export function NameViewer({ content, choose, choosing }: ViewerProps) {
 
 /* ---------------- 02 Business Plan ---------------- */
 
-export function PlanViewer({ content: c, bizName }: ViewerProps) {
+export function PlanViewer({ content: c, bizName, paid = false }: ViewerProps) {
   const cur = /^[A-Z]{3}$/.test(c.currency ?? "") ? c.currency : "USD";
   const fmt = (n: number) => {
     try {
@@ -766,6 +766,25 @@ export function PlanViewer({ content: c, bizName }: ViewerProps) {
     `\nMilestones\n${(c.milestones ?? []).map((x: { when: string; goal: string }) => `- ${x.when}: ${x.goal}`).join("\n")}`,
     `\nRisks\n${(c.risks ?? []).map((x: { risk: string; mitigation: string }) => `- ${x.risk} → ${x.mitigation}`).join("\n")}`,
   ].join("\n");
+
+  if (!paid) {
+    return (
+      <div className="space-y-6">
+        <div className="b3 hard bg-sun p-5">
+          <p className="text-xs font-black uppercase tracking-wider">Free preview · plan outline</p>
+          <p className="mt-2 font-bold">You can read the outline now. Buy the $49 Launch Pass to export the full plan, print a PDF, and unlock live Funding Finder grants.</p>
+          <a href="/pricing" className="btn btn-sm mt-4">Unlock full export · $49 once</a>
+        </div>
+        <Section title="Executive summary">
+          <p className="text-lg font-semibold leading-relaxed">{c.executiveSummary}</p>
+        </Section>
+        <div className="grid gap-6 md:grid-cols-2">
+          <Section title="Problem"><p className="font-semibold">{c.problem}</p></Section>
+          <Section title="Solution"><p className="font-semibold">{c.solution}</p></Section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

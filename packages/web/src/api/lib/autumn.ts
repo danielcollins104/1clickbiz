@@ -1,11 +1,23 @@
 import { Autumn } from "autumn-js";
 import { ORPCError } from "@orpc/server";
-import { BUNDLE_SLUG, GENERATIONS, PRODUCTS, featureIdFor, planIdFor } from "../catalog";
+import {
+  BUNDLE_SLUG,
+  FREE_PREVIEW_SLUGS,
+  GENERATIONS,
+  HIDDEN_ENGINE_SLUGS,
+  PRODUCTS,
+  featureIdFor,
+  isFreePreviewTool,
+  isHiddenEngine,
+  isPaidPlanId,
+  planIdFor,
+} from "../catalog";
 import { isAdmin } from "../middleware/admin";
 
 export const autumn = new Autumn({ failOpen: false });
 
-const TOOL_SLUGS = PRODUCTS.filter((p) => p.slug !== BUNDLE_SLUG).map((p) => p.slug);
+const TOOL_SLUGS = PRODUCTS.filter((p) => p.slug !== BUNDLE_SLUG && p.category !== "Bundle").map((p) => p.slug);
+const VISIBLE_TOOL_SLUGS = TOOL_SLUGS.filter((s) => !isHiddenEngine(s));
 
 export interface Access {
   tools: string[];
@@ -25,6 +37,16 @@ export function patchAccess(userId: string, fn: (a: Access) => Access) {
   if (hit) cache.set(userId, { at: Date.now(), access: fn(hit.access) });
 }
 
+function withFreePreview(tools: string[]) {
+  return [...new Set([...FREE_PREVIEW_SLUGS, ...tools])];
+}
+
+function paidToolsFromFlags(flags: Record<string, unknown>, activePlanIds: Set<string>) {
+  const paidActive = [...activePlanIds].some((id) => isPaidPlanId(id) && !id.startsWith("tool_"));
+  if (paidActive) return [...VISIBLE_TOOL_SLUGS];
+  return VISIBLE_TOOL_SLUGS.filter((s) => featureIdFor(s) in flags || activePlanIds.has(planIdFor(s)));
+}
+
 /** Which tools this user has unlocked, from their Autumn customer flags. Cached for 20s. */
 export async function getAccess(user: { id: string; name?: string | null; email?: string | null }): Promise<Access> {
   const hit = cache.get(user.id);
@@ -40,32 +62,32 @@ export async function getAccess(user: { id: string; name?: string | null; email?
       expand: ["subscriptions.plan"],
     });
     const flags = customer.flags ?? {};
-    let tools = TOOL_SLUGS.filter((s) => featureIdFor(s) in flags);
-    const bal = customer.balances?.[GENERATIONS];
-    let plans = (customer.subscriptions ?? []).map((s) => ({
+    const plans = (customer.subscriptions ?? []).map((s) => ({
       planId: s.planId,
       status: String(s.status),
       canceling: s.canceledAt != null,
       periodEnd: s.currentPeriodEnd ?? null,
       monthly: s.plan?.price?.amount ?? 0,
     }));
+    const activePlanIds = new Set(plans.filter((p) => p.status === "active").map((p) => p.planId));
+    const paidOnlyFlags = VISIBLE_TOOL_SLUGS.filter((s) => !isFreePreviewTool(s) && featureIdFor(s) in flags);
+    if (paidOnlyFlags.length) activePlanIds.add(planIdFor(BUNDLE_SLUG));
+    let tools = withFreePreview(paidToolsFromFlags(flags, activePlanIds));
+    const bal = customer.balances?.[GENERATIONS];
     let generations = bal
       ? { remaining: Math.max(0, Number(bal.remaining ?? 0)), granted: Number(bal.granted ?? 0) }
       : null;
 
     if (founderAdmin && tools.length < TOOL_SLUGS.length) {
       tools = [...TOOL_SLUGS];
-      if (!plans.some((p) => p.planId === planIdFor(BUNDLE_SLUG))) {
-        plans = [
-          {
-            planId: planIdFor(BUNDLE_SLUG),
-            status: "active",
-            canceling: false,
-            periodEnd: null,
-            monthly: 0,
-          },
-          ...plans,
-        ];
+      if (!plans.some((p) => isPaidPlanId(p.planId))) {
+        plans.unshift({
+          planId: planIdFor(BUNDLE_SLUG),
+          status: "active",
+          canceling: false,
+          periodEnd: null,
+          monthly: 0,
+        });
       }
       if (!generations || generations.remaining < 100) {
         generations = { remaining: 500, granted: 500 };
@@ -91,7 +113,7 @@ export async function getAccess(user: { id: string; name?: string | null; email?
           ],
           generations: { remaining: 500, granted: 500 },
         }
-      : { tools: [], plans: [], generations: null };
+      : { tools: [...FREE_PREVIEW_SLUGS], plans: [], generations: null };
     cache.set(user.id, { at: Date.now(), access: fallbackAccess });
     return fallbackAccess;
   }
@@ -99,11 +121,18 @@ export async function getAccess(user: { id: string; name?: string | null; email?
 
 /** Throws FORBIDDEN unless the user owns the tool and has a generation left. */
 export async function requireTool(user: { id: string; name?: string | null; email?: string | null }, slug: string) {
+  if (isHiddenEngine(slug) && !isAdmin({ email: user.email, emailVerified: true })) {
+    throw new ORPCError("FORBIDDEN", { message: "This tool isn't available yet." });
+  }
   const access = await getAccess(user);
-  if (!access.tools.includes(slug)) {
-    throw new ORPCError("FORBIDDEN", { message: "This tool isn't in your subscription plan yet." });
+  const preview = isFreePreviewTool(slug);
+  if (!preview && !access.tools.includes(slug)) {
+    throw new ORPCError("FORBIDDEN", { message: "Buy the $49 Launch Pass to unlock this tool." });
   }
   if (isAdmin({ email: user.email, emailVerified: true })) {
+    return;
+  }
+  if (preview && !access.plans.some((p) => p.status === "active" && isPaidPlanId(p.planId))) {
     return;
   }
   try {
@@ -113,7 +142,6 @@ export async function requireTool(user: { id: string; name?: string | null; emai
     }
   } catch (e) {
     if (e instanceof ORPCError) throw e;
-    // Allow if Autumn check encounters transient network failure but user has remaining balance in cached access
     if (access.generations && access.generations.remaining <= 0) {
       throw new ORPCError("FORBIDDEN", { message: "You've used this month's AI generations." });
     }
@@ -128,3 +156,5 @@ export async function trackGeneration(userId: string, value = 1) {
     console.error("[autumn] track failed", e);
   }
 }
+
+export { HIDDEN_ENGINE_SLUGS };

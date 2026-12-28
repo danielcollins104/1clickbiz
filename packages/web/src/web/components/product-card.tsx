@@ -1,16 +1,19 @@
 import { Link, useLocation } from "wouter";
 import { ArrowUpRight, Zap, Sparkles } from "lucide-react";
-import { BUNDLE_SLUG, type Product } from "../../api/catalog";
+import { BUNDLE_SLUG, PRODUCTS, type Product } from "../../api/catalog";
 import { useCart } from "../lib/cart";
 import { money } from "../lib/format";
 import { ProductArt } from "./product-art";
 import { WishlistButton } from "./WishlistButton";
 
+const PRODUCTS_LAUNCH = PRODUCTS.find((p) => p.slug === BUNDLE_SLUG)!;
+
 /** Horizontal compact card — featured subscription engine card. */
 export function ArrivalCard({ p }: { p: Product }) {
   const { add } = useCart();
   const [, navigate] = useLocation();
-  const isBundle = p.slug === BUNDLE_SLUG;
+  const isPlan = p.category === "Bundle";
+  const priceSuffix = p.billing === "one_time" ? " once" : p.billing === "year" ? "/yr" : p.billing === "month" || isPlan ? "/mo" : "";
   return (
     <div className="card card-lift group flex gap-4 bg-paper p-3">
       <div className="relative block w-28 shrink-0 sm:w-32">
@@ -27,7 +30,7 @@ export function ArrivalCard({ p }: { p: Product }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col py-1">
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-ink">
-          {isBundle ? "All-Access Plan" : "Included in $99/mo Pass"}
+          {isPlan ? p.name : "Included in Launch Pass"}
         </span>
         <Link to={`/product/${p.slug}`} className="mt-1.5 block">
           <h3 className="display line-clamp-2 text-base leading-tight hover:underline">{p.name}</h3>
@@ -35,19 +38,23 @@ export function ArrivalCard({ p }: { p: Product }) {
         <p className="mt-1 line-clamp-2 text-xs font-semibold text-muted">{p.tagline}</p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <span className="display text-xl">
-            {money(p.price)}
-            <span className="font-sans text-sm font-bold normal-case">/mo</span>
+            {isPlan ? money(p.price) : "Launch Pass"}
+            <span className="font-sans text-sm font-bold normal-case">{isPlan ? priceSuffix : ""}</span>
           </span>
           <button
             type="button"
             aria-label={`Subscribe to ${p.name}`}
             onClick={() => {
-              add(p, { open: false });
-              navigate("/subscribe");
+              if (isPlan) {
+                add(p, { open: false });
+                navigate("/subscribe");
+              } else {
+                navigate(`/product/${p.slug}`);
+              }
             }}
             className="btn btn-sm btn-yellow !px-2.5 text-xs font-black cursor-pointer"
           >
-            Subscribe
+            {isPlan ? "Checkout" : "Preview"}
           </button>
         </div>
       </div>
@@ -91,19 +98,19 @@ export function BestSellerCard({ p, rank }: { p: Product; rank: number }) {
           </Link>
           <p className="mt-1 line-clamp-1 text-sm font-semibold text-muted">{p.tagline}</p>
           <p className="display mt-2 text-lg">
-            {money(p.price)}
-            <span className="font-sans text-sm normal-case">/mo</span>
+            {p.category === "Bundle" ? money(p.price) : "In Launch Pass"}
+            <span className="font-sans text-sm normal-case">{p.billing === "one_time" ? " once" : p.billing === "year" ? "/yr" : p.category === "Bundle" ? "/mo" : ""}</span>
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
-            add(p, { open: false });
+            add(p.category === "Bundle" ? p : PRODUCTS_LAUNCH, { open: false });
             navigate("/subscribe");
           }}
           className="btn btn-sm btn-yellow shrink-0 font-black shadow-[2px_2px_0px_#000] cursor-pointer"
         >
-          <Zap className="h-3.5 w-3.5 fill-ink" /> Subscribe
+          <Zap className="h-3.5 w-3.5 fill-ink" /> {p.category === "Bundle" ? "Checkout" : "Launch Pass"}
         </button>
       </div>
     </div>
@@ -114,7 +121,8 @@ export function BestSellerCard({ p, rank }: { p: Product; rank: number }) {
 export function GridCard({ p }: { p: Product }) {
   const { add } = useCart();
   const [, navigate] = useLocation();
-  const isBundle = p.slug === BUNDLE_SLUG;
+  const isPlan = p.category === "Bundle";
+  const priceSuffix = p.billing === "one_time" ? " once" : p.billing === "year" ? "/yr" : "/mo";
   return (
     <div className="card card-lift flex flex-col bg-paper">
       <div className="relative block overflow-hidden border-b-[3px] border-ink">
@@ -130,33 +138,31 @@ export function GridCard({ p }: { p: Product }) {
           <WishlistButton product={p} size="sm" />
         </div>
         <span className="absolute bottom-3 right-3 bg-ink px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-sun">
-          {isBundle ? "All 13 Tools · Best Value" : "Included in All-Access"}
+          {p.slug === BUNDLE_SLUG ? "Pay once · Best value" : isPlan ? "Optional hosting" : "Included in Launch Pass"}
         </span>
       </div>
       <div className="flex flex-1 flex-col p-4">
         <span className="text-xs font-extrabold uppercase tracking-widest">
-          {isBundle ? "All-Access Subscription" : `${p.category} Engine · 60 gens/mo`}
+          {p.slug === BUNDLE_SLUG ? "Launch Pass · one-time" : isPlan ? "Keep It Live · optional" : `${p.category} engine`}
         </span>
         <Link to={`/product/${p.slug}`}>
           <h3 className="display mt-1 text-xl hover:underline">{p.name}</h3>
         </Link>
         <p className="mt-1 text-sm font-semibold text-muted">{p.tagline}</p>
-        <div className="mt-auto flex items-center justify-between pt-4">
-          <div>
-            <span className="display text-2xl">
-              {money(p.price)}
-              <span className="font-sans text-sm normal-case">/mo</span>
-            </span>
-          </div>
+        <div className="mt-auto flex flex-col gap-3 pt-4">
+          <span className="display text-2xl whitespace-nowrap">
+            {isPlan ? money(p.price) : "Included"}
+            <span className="font-sans text-sm normal-case">{isPlan ? priceSuffix : " in Launch Pass"}</span>
+          </span>
           <button
             type="button"
             onClick={() => {
-              add(p, { open: false });
+              add(isPlan ? p : PRODUCTS_LAUNCH, { open: false });
               navigate("/subscribe");
             }}
-            className="btn btn-sm btn-yellow font-black shadow-[2px_2px_0px_#000] cursor-pointer"
+            className="btn btn-sm btn-yellow w-full font-black shadow-[2px_2px_0px_#000] cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={3} /> Subscribe
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={3} /> {isPlan ? "Checkout" : "Get Launch Pass"}
           </button>
         </div>
       </div>

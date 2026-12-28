@@ -112,17 +112,17 @@ export function PlatformBenefitsHighlight({ compact = false }: { compact?: boole
     },
     {
       num: "BENEFIT 06",
-      badge: "13 AI Engines · 0% Platform Fees",
-      title: "13 Connected Income Engines & 100% Your Revenue",
+      badge: "8 Launch Engines · 0% Platform Fees",
+      title: "8 Connected Launch Engines & 100% Your Revenue",
       subtitle: "Answer 8 questions once—get your entire business in 60 seconds",
       description:
-        "Your intake answers flow automatically through all 13 AI engines: Idea Wizard, Name, 5-Year Business Plan, Brand Voice, Color/Font System, Vector Logos, Live Website, Ads, 30-Day Social, Legal Checklist, Funding Grants, Customer CRM, and Solomon™.",
+        "Your intake answers flow through the launch engines we stand behind: Business Plan, Website Builder, Funding Finder, Name, Brand, Logo, Ads, and Social.",
       highlights: [
         "Keep 100% of every dollar you earn—zero platform commissions",
         "Replaces $15,000+ of agency, copywriting & web dev retainers",
         "14-day 100% money-back guarantee & 1-click cancellation anytime",
       ],
-      ctaLabel: "View All-Access Pass →",
+      ctaLabel: "View Launch Pass →",
       ctaTo: "/pricing",
       accentBg: "bg-sun",
       icon: Zap,

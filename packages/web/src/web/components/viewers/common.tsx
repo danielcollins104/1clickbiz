@@ -15,6 +15,8 @@ export interface ViewerProps {
   choosing?: boolean;
   /** Status of every other tool, for cross-links / auto-ticks. */
   statuses: Record<string, string>;
+  /** True when Launch Pass or Keep It Live is verified. */
+  paid?: boolean;
 }
 
 export const pick = <T,>(arr: T[] | undefined, i: unknown): T | undefined =>

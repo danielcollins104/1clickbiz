@@ -430,7 +430,7 @@ const STAGES = [
   { id: "plan", num: "01", label: "Plan & Validate", sub: "Idea, Plan, Unit Economics & Grants", icon: FileText },
   { id: "brand", num: "02", label: "Brand & Identity", sub: "Name, Voice, Colors & Logo", icon: Palette },
   { id: "market", num: "03", label: "Website & Marketing", sub: "Hosted Site, Ads & Social Calendar", icon: Megaphone },
-  { id: "run", num: "04", label: "Run & Scale", sub: "Customer CRM, Checklist & AI Advisor", icon: Users },
+  { id: "run", num: "04", label: "Run & Scale", sub: "Checklist, Funding Finder & AI Advisor", icon: Users },
 ] as const;
 
 export function InteractiveDeliverableExplorer() {
@@ -532,7 +532,7 @@ export function InteractiveDeliverableExplorer() {
               Four ideas, <span className="inline-block bg-sun px-2.5 py-0.5 border-2 border-ink my-1">made real.</span>
             </h2>
             <p className="mt-3 max-w-2xl text-sm sm:text-base font-bold text-muted md:text-lg">
-              Inspect a complete build before you subscribe. Pick any of the 4 real business builds below (or type your own brand name) to explore its custom vector logo, plan, brand identity, live website, and CRM.
+              Inspect a complete build before you buy Launch Pass. Pick any of the 4 real business builds below (or type your own brand name) to explore its custom vector logo, plan, brand identity, and live website preview.
             </p>
           </div>
 
@@ -570,7 +570,7 @@ export function InteractiveDeliverableExplorer() {
         <div className="mt-8 border-b-[3px] border-ink pb-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-black uppercase tracking-wider text-ink">
-              1. Choose One of the Four Ideas Made Real (Each Includes Custom Vector Logo + All 13 Deliverables):
+              1. Choose One of the Four Ideas Made Real (Each Includes Custom Vector Logo + Launch Deliverables):
             </span>
             <span className="chip bg-mint text-ink text-[11px] font-black">
               4 Complete Brand &amp; Logo Suites Ready to Inspect
@@ -1037,7 +1037,7 @@ export function InteractiveDeliverableExplorer() {
                 <div className="flex items-center justify-between border-b-2 border-ink pb-3">
                   <div>
                     <p className="text-xs font-black uppercase tracking-widest text-muted">
-                      Engine #12 · Embedded Customer CRM
+                      Lead inbox · website inquiries
                     </p>
                     <h4 className="display mt-1 text-2xl">
                       Live Leads Captured from /sites/{activeSlug}
@@ -1114,11 +1114,11 @@ export function InteractiveDeliverableExplorer() {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t-[3px] border-ink pt-5">
             <div className="flex items-center gap-2 text-xs font-extrabold">
               <Sparkles className="h-4 w-4" strokeWidth={3} />
-              <span>All 13 deliverables above are generated automatically from 8 intake questions.</span>
+              <span>These launch deliverables are generated automatically from 8 intake questions.</span>
             </div>
             <div className="flex flex-wrap gap-3">
               <a href="#pricing" className="btn btn-sm btn-quiet text-xs font-black">
-                See Subscription Plans ($99/mo All-Access)
+                See Launch Pass ($49 once)
               </a>
               <button
                 type="button"

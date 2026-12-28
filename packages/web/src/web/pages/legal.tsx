@@ -21,11 +21,11 @@ const documents: Record<
       ],
       [
         "Subscriptions and billing",
-        "Plans renew monthly until cancelled. Prices are in US dollars; any applicable tax is shown before payment. Subscribing authorizes recurring payments. If a card is saved, adding a plan can charge it immediately. Single-tool plans do not cancel automatically when you buy the bundle: stop redundant plans from Account. Cancel in Manage billing; access continues through the paid period. Changes apply as explained during checkout.",
+        "Launch Pass is a one-time $49 purchase and does not renew. Keep It Live is an optional recurring plan at $19/month or $15/month billed annually. Prices are in US dollars; any applicable tax is shown before payment. Keep It Live renews until cancelled. Cancel Keep It Live in Manage billing; access continues through the paid period. Launch Pass never converts into Keep It Live on Day 31.",
       ],
       [
         "AI generations and limits",
-        "The bundle includes 500 generations per month and a single-tool plan includes 60. A successful tool run or advisor reply uses one generation. Failed tool generations do not consume a generation. Monthly allowances reset; unused generations do not roll over unless expressly stated. AI services may occasionally be unavailable.",
+        "Launch Pass includes a one-time generation allowance for the launch pack. Keep It Live includes monthly generations for refreshes. A successful tool run or advisor reply uses one generation. Failed tool generations do not consume a generation. Unused Keep It Live generations do not roll over unless expressly stated. AI services may occasionally be unavailable.",
       ],
       [
         "AI is not professional advice",
@@ -89,19 +89,19 @@ const documents: Record<
   },
   refunds: {
     title: "Refund policy.",
-    intro: "Monthly subscriptions. Cancel anytime. No routine refunds.",
+    intro: "14-day money-back guarantee on Launch Pass and Keep It Live.",
     sections: [
       [
-        "No refunds",
-        "Subscription charges, including renewals, are non-refundable except where required by law. We do not offer refunds for unused generations, partial months, changes of mind or failure to achieve business results. This does not limit mandatory consumer rights.",
+        "14-day money-back guarantee",
+        "If you are not satisfied, contact support within 14 days of purchase for a full refund of that Launch Pass or Keep It Live charge. This guarantee sits alongside any mandatory consumer rights.",
       ],
       [
-        "Cancel before renewal",
-        "Open Account → Manage billing to cancel. Cancellation takes effect at the end of the paid period, and tools remain available until then. Cancellation does not refund past charges.",
+        "Cancel Keep It Live before renewal",
+        "Keep It Live is optional and never starts automatically after Launch Pass. Open Account → Manage billing to cancel. Cancellation takes effect at the end of the paid period, and hosting remains available until then.",
       ],
       [
-        "Bundle upgrades",
-        "The bundle does not automatically stop existing single-tool plans. Once the bundle is active, use the Account page to stop them at the end of their paid periods. Review charges before adding plans.",
+        "Launch Pass stays one-time",
+        "Launch Pass is charged once. It does not convert into a subscription on Day 31. Continued hosting after the included 30 days requires an explicit Keep It Live purchase.",
       ],
       [
         "Billing mistakes",

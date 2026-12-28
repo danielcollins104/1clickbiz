@@ -113,8 +113,8 @@ export default function WishlistPage() {
             <Link to="/shop" className="btn btn-yellow">
               <ShoppingBag className="h-5 w-5" /> Explore all tools
             </Link>
-            <Link to="/product/phase-1-launch" className="btn btn-quiet">
-              View Phase 1 bundle ($99/mo)
+            <Link to="/product/launch-pass" className="btn btn-quiet">
+              View Launch Pass ($49 once)
             </Link>
           </div>
         </div>

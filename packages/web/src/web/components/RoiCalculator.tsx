@@ -197,7 +197,7 @@ export function RoiCalculator() {
               <div className="flex justify-between items-baseline text-sm font-bold">
                 <span className="text-cream">1 Click Business Launch:</span>
                 <span className="text-2xl text-mint font-black">
-                  {money(bundlePrice)}/mo
+                  {money(bundlePrice)} once
                 </span>
               </div>
             </div>
@@ -233,10 +233,10 @@ export function RoiCalculator() {
               </button>
 
               <Link
-                to="/product/phase-1-launch"
+                to="/product/launch-pass"
                 className="btn border-sun w-full text-center text-xs font-black block text-sun hover:bg-white/10"
               >
-                See All 13 Tools in Phase 1 Bundle
+                See Launch Pass · $49 once
               </Link>
             </div>
 
