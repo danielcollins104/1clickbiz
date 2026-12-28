@@ -11,9 +11,10 @@ COPY . .
 RUN cd packages/web && bun run build
 
 ENV NODE_ENV=production
-ENV PORT=3000
+# Railway injects PORT at runtime (commonly 8080). Default to that when unset.
+ENV PORT=8080
 ENV WEBSITE_URL=https://1clickbiz.run.place
 
-EXPOSE 3000
+EXPOSE 8080
 
 CMD ["bun", "run", "packages/web/src/__server.ts"]
