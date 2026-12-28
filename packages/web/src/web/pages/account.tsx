@@ -22,10 +22,10 @@ export default function AccountPage() {
   if (isLoading) return <PageLoader label="Loading your account" />;
 
   const byPlan = new Map(PRODUCTS.map((p) => [planIdFor(p.slug), p]));
-  const plans = (access?.plans ?? []).filter((p) => byPlan.has(p.planId));
+  const plans = (access?.plans ?? []).filter((p: { planId: string }) => byPlan.has(p.planId));
   const gens = access?.generations;
-  const hasBundle = plans.some((p) => p.planId === planIdFor("phase-1-launch") && p.status === "active");
-  const redundant = hasBundle ? plans.filter((p) => p.planId.startsWith("tool_") && p.status === "active" && !p.canceling) : [];
+  const hasBundle = plans.some((p: { status: string; planId: string }) => p.status === "active" && (p.planId === "launch_pass" || p.planId === "phase_1_launch" || p.planId.startsWith("keep_it_live")));
+  const redundant = hasBundle ? plans.filter((p: { planId: string; status: string; canceling?: boolean }) => p.planId.startsWith("tool_") && p.status === "active" && !p.canceling) : [];
   const endsOn = (t: number | null) => (t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null);
 
   return (
@@ -131,8 +131,8 @@ export default function AccountPage() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-6">
             <p className="font-bold">You don't have a subscription yet.</p>
-            <Link to="/product/phase-1-launch" className="btn btn-sm">
-              <Sparkles className="h-4 w-4" strokeWidth={3} /> All 13 tools · $99/mo
+            <Link to="/pricing" className="btn btn-sm">
+              <Sparkles className="h-4 w-4" strokeWidth={3} /> Launch Pass · $49 once
             </Link>
           </div>
         )}

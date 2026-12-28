@@ -901,7 +901,7 @@ function PlanMilestoneTimeline({
   );
 }
 
-export function PlanViewer({ content, bizId, bizName }: ViewerProps) {
+export function PlanViewer({ content, bizId, bizName, paid = false }: ViewerProps) {
   const qc = useQueryClient();
   const [plan, setPlan] = useState<C>(() => clonePlan(loadLocalBusinessPlan(bizId) ?? content));
   const [editing, setEditing] = useState<PlanSectionTitle | null>(null);
@@ -994,6 +994,25 @@ export function PlanViewer({ content, bizId, bizName }: ViewerProps) {
       onCancel={cancelEdit}
     />
   );
+
+  if (!paid) {
+    return (
+      <div className="space-y-6">
+        <div className="b3 hard bg-sun p-5">
+          <p className="text-xs font-black uppercase tracking-wider">Free preview · plan outline</p>
+          <p className="mt-2 font-bold">You can read the outline now. Buy the $49 Launch Pass to export the full plan, print a PDF, and unlock live Funding Finder grants.</p>
+          <a href="/pricing" className="btn btn-sm mt-4">Unlock full export · $49 once</a>
+        </div>
+        <Section title="Executive summary">
+          <p className="text-lg font-semibold leading-relaxed">{c.executiveSummary}</p>
+        </Section>
+        <div className="grid gap-6 md:grid-cols-2">
+          <Section title="Problem"><p className="font-semibold">{c.problem}</p></Section>
+          <Section title="Solution"><p className="font-semibold">{c.solution}</p></Section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="plan-packet space-y-6">

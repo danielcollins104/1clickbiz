@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useSearch } from "wouter";
-import { ArrowLeft, ArrowRight, Loader2, Lock, Sparkles, Zap } from "lucide-react";
+import { useLocation, useSearch } from "wouter";
+import { ArrowLeft, ArrowRight, Loader2, Sparkles, Zap } from "lucide-react";
 import type { Intake } from "../../api/database/schema";
 import { PageLoader } from "../components/protected-route";
 import { errorMessage, useAccess, useBusiness, useCreateBusiness, useRebuild, useUpdateIntake } from "../queries/business";
@@ -141,23 +141,6 @@ export default function StartPage() {
   }, [existing]);
 
   if (accessLoading || (editId && bizLoading)) return <PageLoader />;
-
-  if (!access?.tools.length) {
-    return (
-      <div className="mx-auto grid max-w-[1400px] items-center gap-10 px-4 py-16 md:grid-cols-2 md:px-8">
-        <img src="/images/spot-login.webp" alt="Founder holding up a key" className="b3 hard aspect-[4/5] w-full max-w-md object-cover" />
-        <div>
-          <span className="chip"><Lock className="h-3.5 w-3.5" strokeWidth={3} /> Subscription Required</span>
-          <h1 className="display mt-4 text-6xl md:text-7xl">Subscribe to start building.</h1>
-          <p className="mt-4 text-lg font-bold">The 8-question intake feeds every AI engine in your subscription. Pick a single engine or unlock all 13 with the Phase 1 All-Access Pass.</p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link to="/subscribe" className="btn"><Zap className="h-5 w-5" strokeWidth={3} /> Unlock All 13 · $99/mo</Link>
-            <Link to="/pricing" className="btn btn-quiet">Compare Subscription Plans</Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const current = STEPS[step]!;
   const missing = current.fields.filter((f) => f.required && !form[f.key].trim());

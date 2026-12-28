@@ -14,13 +14,13 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     category: "General",
     question: "How does 1 Click Business take an idea to an open business?",
-    summary: "Answer 8 quick questions once, and 16 connected AI engines build your entire business automatically.",
+    summary: "Answer 8 quick questions once, preview the launch for free, then pay $49 once if you want the full pack.",
     answer:
       "You complete a 2-minute intake about your interests, budget, and location. Our connected AI pipeline then builds your startup foundation step by step—each tool passing its output to the next so you never type the same thing twice.",
     highlights: [
       "3 validated business ideas + 12-month financial & operational business plan",
       "Complete brand identity: company name, voice guide, color/font system & 6 vector logos",
-      "Free hosted interactive website (/sites/your-name), ad creatives, 14-day social calendar & customer CRM",
+      "Website preview, ad creatives, 14-day social calendar, and live Funding Finder after Launch Pass",
     ],
   },
   {
@@ -50,9 +50,9 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     category: "Tools & AI",
     question: "What happens to the leads collected from my generated website?",
-    summary: "Every customer inquiry on your live site flows straight into your built-in Customer CRM.",
+    summary: "Every customer inquiry on your live site is stored in your lead inbox.",
     answer:
-      "Your generated website includes an interactive quote/booking form and lead capture. The moment a visitor submits their info, they appear inside your Customer CRM (Engine #13) so you can follow up and close the sale.",
+      "Your generated website includes an interactive quote/booking form and lead capture. After Launch Pass, inquiries land in your lead inbox so you can follow up. Keep It Live keeps that inbox available with ongoing hosting.",
     highlights: [
       "Track every lead by stage: New, Contacted, Qualified, Won, or Lost",
       "Add private founder notes, deal values, and follow-up reminders",
@@ -61,20 +61,20 @@ const FAQ_ITEMS: FAQItem[] = [
   },
   {
     category: "Billing & Launch",
-    question: "What is included in the Phase 1 All-Access Pass versus single tools?",
-    summary: "All-Access ($99/mo) unlocks all 16 AI engines + 500 generations/mo, saving $115+/mo over single plans.",
+    question: "What is included in Launch Pass versus Keep It Live?",
+    summary: "Launch Pass is $49 once. Keep It Live is optional at $19/month or $15/month billed annually.",
     answer:
-      "The Phase 1 All-Access Subscription ($99/month, or $79/month billed annually) unlocks all 16 AI launch engines, 500 monthly AI generations, free live website hosting, and Solomon™ Advisor. You can also start with a Single Engine Plan ($5–$29/mo) or a 3-Tool Launch Stack.",
+      "Free Preview lets you run the 8-question launch and preview your website, brand, and business plan outline. Launch Pass ($49 one-time) unlocks full exports, live Funding Finder grants, ads, social, website export, and 30 days of hosting. It never converts into a subscription on Day 31. Keep It Live is a separate opt-in plan for ongoing hosting, custom domain, lead inbox, and monthly refreshes.",
     highlights: [
-      "All 16 AI Launch Engines unlocked & wired together in one dashboard",
-      "500 AI generations every month + free hosting at /sites/your-name",
-      "Protected by our 14-Day 100% Money-Back Guarantee",
+      "Pay once to launch · 0% revenue or ad-spend take",
+      "Launch Pass does not auto-renew",
+      "Protected by our 14-day money-back guarantee",
     ],
   },
   {
     category: "Billing & Launch",
-    question: "Can I cancel anytime? Are there any hidden setup fees?",
-    summary: "Zero setup fees, no long-term contracts, and 1-click cancellation anytime.",
+    question: "Does Launch Pass renew, and can I cancel Keep It Live?",
+    summary: "Launch Pass is one-time. Keep It Live is optional and can be cancelled anytime.",
     answer:
       "There are never any setup fees, hosting markups, or lock-in contracts. Billing is handled securely through Stripe. You can switch plans or cancel with a single click from your Account page.",
     highlights: [

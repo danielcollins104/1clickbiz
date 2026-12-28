@@ -10,12 +10,12 @@ import { IncomeFreedomCalculator } from "../components/IncomeFreedomCalculator";
 import { PlatformBenefitsHighlight } from "../components/PlatformBenefitsHighlight";
 
 const FILTERS = [
-  { id: "all", label: "All 16 Engines" },
+  { id: "all", label: "Launch engines" },
   { id: "Plan", label: "01. Plan" },
   { id: "Brand", label: "02. Brand" },
   { id: "Market", label: "03. Market" },
   { id: "Run", label: "04. Run" },
-  { id: "Bundle", label: "All-Access Pass" },
+  { id: "Bundle", label: "Launch plans" },
   { id: "best", label: "Most Popular" },
 ];
 
@@ -23,14 +23,14 @@ const BANNERS: Record<string, { img: string; alt: string; line: string }> = {
   Plan: { img: "/images/cat-plan.webp", alt: "Notebook, calculator and chess piece on yellow", line: "Stage 01: Validated ideas, investor-ready business plan, legal checklist & funding grants." },
   Brand: { img: "/images/cat-brand.webp", alt: "Swatches, stamp and brush on green", line: "Stage 02: Brand name, voice guidelines, custom vector logo & typography system." },
   Market: { img: "/images/cat-market.webp", alt: "Megaphone and phone on black", line: "Stage 03: Live hosted website, high-converting ad creative, and 14-day social calendar." },
-  Run: { img: "/images/cat-run.webp", alt: "Rolodex, clipboard and desk bell", line: "Stage 04: Built-in customer CRM fed by your site and Solomon™ Sovereign AI Advisor." },
-  Bundle: { img: "/images/dashboard-banner.webp", alt: "Three founders in black and yellow", line: "Phase 1 All-Access Subscription: All 16 AI engines connected on one simple monthly plan." },
+  Run: { img: "/images/cat-run.webp", alt: "Rolodex, clipboard and desk bell", line: "Stage 04: Launch checklist, live Funding Finder grants, and Solomon™ Advisor." },
+  Bundle: { img: "/images/dashboard-banner.webp", alt: "Three founders in black and yellow", line: "Launch Pass: pay $49 once to unlock exports, live grants, ads, social, and 30 days of hosting." },
 };
 
 const SORTS = [
   { id: "featured", label: "Recommended launch order" },
-  { id: "price-asc", label: "Monthly rate: low → high" },
-  { id: "price-desc", label: "Monthly rate: high → low" },
+  { id: "price-asc", label: "Price: low → high" },
+  { id: "price-desc", label: "Price: high → low" },
 ];
 
 export default function Shop() {
@@ -61,7 +61,7 @@ export default function Shop() {
       : f === "best"
       ? "Most Popular Engines"
       : f === "all"
-      ? "Subscription Plans & AI Income Engines"
+      ? "Launch plans and engines"
       : `${f} Stage Engines`;
 
   return (
@@ -76,7 +76,7 @@ export default function Shop() {
 
       <div className="mx-auto max-w-[1400px] px-4 py-12 md:px-8">
         <p className="text-xs font-extrabold uppercase tracking-[0.2em]">
-          Phase 1 — Financial Independence Launch Platform · {data?.products.length ?? "…"} subscription options
+          Launch Pass platform · {data?.products.length ?? "…"} plans and engines
         </p>
         <h1 className="display mt-2 text-5xl md:text-8xl">{title}</h1>
 

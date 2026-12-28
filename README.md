@@ -1,6 +1,6 @@
 # 1 Click Business
 
-**Launch a real business in one sitting.** 16 AI tools that take you from "no idea" to a named, branded business with a live website, ads, social posts, funding leads and a customer CRM — each tool feeds the next.
+**Launch a real business in one sitting.** Preview your plan, brand, and website for free, then pay $49 once for Launch Pass to unlock exports, live funding matches, ads, social, and publishing.
 
 ![1 Click Business](public/og-image.png)
 
@@ -10,7 +10,8 @@
 - **AI business advisor (Solomon™)** — knows your plan, pricing, site and leads; rewrites any asset on command
 - **Free hosted customer sites** — live at `/sites/your-name`, on your domain, or as an HTML5 download
 - **Built-in lead CRM** — sites collect leads straight into your dashboard
-- **13-in-one All-Access plan** — $99/mo, 500 AI generations, save $115/mo vs. buying separately
+- **Launch Pass** — $49 one-time, full exports, Funding Finder, ads, social, and 30 days of hosting
+- **Keep It Live** — optional $19/mo or $15/mo billed annually for ongoing hosting and refreshes
 
 ## Stack
 

@@ -47,7 +47,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const add = useCallback((p: Product, opts?: { open?: boolean }) => {
     setLines((prev) => {
       // The bundle already contains every tool, so it replaces individual tools.
-      if (p.slug === BUNDLE_SLUG) {
+      if (p.slug === BUNDLE_SLUG || p.category === "Bundle") {
         return [{ key: p.slug, slug: p.slug, name: p.name, tone: p.tone, icon: p.icon, num: p.num, price: p.price }];
       }
       if (prev.some((l) => l.slug === p.slug || l.slug === BUNDLE_SLUG)) return prev;
