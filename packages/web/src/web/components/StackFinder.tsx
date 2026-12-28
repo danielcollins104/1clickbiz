@@ -373,7 +373,7 @@ export function StackFinder() {
                     className="btn btn-sm btn-yellow text-xs font-black shadow-[2px_2px_0px_#000] cursor-pointer"
                   >
                     <Zap className="h-4 w-4 fill-ink" />
-                    Unlock All 13 Engines ({money(bundle.price)}/mo)
+                    Unlock Launch Pass ({money(bundle.price)} once)
                   </button>
                 )}
 

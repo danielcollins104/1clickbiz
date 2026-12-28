@@ -198,7 +198,7 @@ export function FrequentlyBoughtTogether({ currentProduct, allProducts }: Props)
                   className="btn btn-yellow w-full text-xs font-black shadow-[3px_3px_0px_#000] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Zap className="h-4 w-4 fill-ink" strokeWidth={2.5} />
-                  Get All 13 Tools for {money(bundle.price)}/mo
+                  Get Launch Pass for {money(bundle.price)} once
                 </button>
               ) : null}
 

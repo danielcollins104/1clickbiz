@@ -71,7 +71,7 @@ export default function ProductPage() {
   const bundleProduct = PRODUCTS.find((x) => x.slug === BUNDLE_SLUG);
   const isBundle = p.slug === BUNDLE_SLUG;
   const owned = isBundle
-    ? access?.plans.some((x) => x.planId === "phase_1_launch" && x.status === "active")
+    ? access?.plans.some((x: { status: string; planId: string }) => x.status === "active" && (x.planId === "launch_pass" || x.planId === "phase_1_launch" || x.planId.startsWith("keep_it_live")))
     : access?.tools.includes(p.slug);
   const inCart = lines.some((l) => l.slug === p.slug || l.slug === BUNDLE_SLUG);
 
@@ -79,11 +79,11 @@ export default function ProductPage() {
     <>
       <div className="mx-auto max-w-[1400px] px-4 pt-6 md:px-8 flex flex-wrap items-center justify-between gap-2">
         <Link to="/pricing" className="inline-flex items-center gap-2 text-sm font-extrabold uppercase no-underline hover:underline">
-          <ArrowLeft className="h-4 w-4" strokeWidth={3} /> All 13 AI Engines &amp; Plans
+          <ArrowLeft className="h-4 w-4" strokeWidth={3} /> Launch engines &amp; plans
         </Link>
         {!isBundle && (
           <span className="chip bg-mint text-ink text-xs font-black">
-            ✓ Included in Phase 1 All-Access Subscription ($99/mo)
+            ✓ Included in Launch Pass ($49 once)
           </span>
         )}
       </div>
@@ -135,13 +135,13 @@ export default function ProductPage() {
                 <Star key={i} className="h-4 w-4 fill-current" />
               ))}
             </div>
-            <span className="text-xs font-black text-ink">4.9/5</span>
-            <span className="text-xs font-bold text-muted">· (840+ verified founder reviews)</span>
+            <span className="text-xs font-black text-ink">Launch engine</span>
+            <span className="text-xs font-bold text-muted">· Preview free, unlock with Launch Pass</span>
           </div>
 
           <div className="mt-6 flex flex-wrap items-end gap-3 border-y-[3px] border-ink py-5">
-            <span className="display text-6xl">{money(p.price)}</span>
-            <span className="pb-2 font-extrabold">/month</span>
+            <span className="display text-6xl">{p.category === "Bundle" ? money(p.price) : "Included"}</span>
+            <span className="pb-2 font-extrabold">{p.billing === "one_time" ? "once" : p.billing === "year" ? "/year" : p.category === "Bundle" ? "/month" : "in Launch Pass"}</span>
             <span className="mb-2 ml-auto chip bg-mint">
               <Sparkles className="h-3.5 w-3.5" strokeWidth={3} /> {isBundle ? BUNDLE_GENERATIONS : TOOL_GENERATIONS} AI generations / mo
             </span>
@@ -219,7 +219,7 @@ export default function ProductPage() {
                       navigate("/subscribe#checkout");
                     }}
                   >
-                    <Sparkles className="h-4 w-4 text-mint" /> Unlock All 13 Engines ($99/mo)
+                    <Sparkles className="h-4 w-4 text-mint" /> Unlock Launch Pass ($49 once)
                   </button>
                 ) : (
                   <button type="button" className="btn btn-quiet" onClick={() => add(p)} disabled={inCart}>

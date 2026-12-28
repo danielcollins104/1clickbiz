@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import {
   Check,
   Code2,
@@ -30,6 +31,7 @@ import {
   downloadSvgFile,
   exportSvgToPngDownload,
   generateCuttingEdgeLogoSuite,
+  requestLogoTweak,
   type GeneratedLogoConcept,
   type LogoPalette,
   type LogoRenderMode,
@@ -38,6 +40,9 @@ import {
   INTERACTIVE_APP_TEMPLATES,
   QUICK_ITERATION_PROMPTS,
   WEBSITE_VIBES,
+  autoSelectAppType,
+  autoSelectVibe,
+  collectWebsiteContext,
   downloadStandaloneSiteHtml,
   generateCreativeWebsite,
   iterateCreativeWebsite,
@@ -45,7 +50,7 @@ import {
   type SiteVersionSnapshot,
   type WebsiteVibeId,
 } from "../../lib/ai-website-engine";
-import { saveLocalLogoConcepts, saveLocalWebsiteData } from "../../queries/business";
+import { saveLocalLogoConcepts, saveLocalWebsiteData, useBusiness } from "../../queries/business";
 
 /** Injects a Google Fonts stylesheet for the given families (once per set). */
 export function useGoogleFonts(families: (string | undefined)[]) {
@@ -164,6 +169,32 @@ export function ColorFontViewer({ content: c, bizName }: ViewerProps) {
 
 /* ---------------- 06 Cutting-Edge GenAI Logo Studio ---------------- */
 
+const LOGO_RENDER_CHOICES: {
+  id: LogoRenderMode;
+  label: string;
+  example: string;
+  exampleAlt: string;
+}[] = [
+  {
+    id: "hybrid",
+    label: "Both styles",
+    example: "/images/logo-styles/both-styles.jpg",
+    exampleAlt: "Example of both a sharp logo icon and full-color artwork",
+  },
+  {
+    id: "vector-ai",
+    label: "Logos and icons",
+    example: "/images/logo-styles/logos-and-icons.jpg",
+    exampleAlt: "Example of a clean logo and icon that stays sharp at any size",
+  },
+  {
+    id: "diffusion-ai",
+    label: "Photos and artwork",
+    example: "/images/logo-styles/photos-and-artwork.jpg",
+    exampleAlt: "Example of a full-color photo-style artwork image",
+  },
+];
+
 const QUICK_MOTIFS = [
   { label: "⚡ Lightning Hex", prompt: "electric lightning bolt inside geometric hexagon" },
   { label: "🧠 Neural Prism", prompt: "3D isometric AI neural network cube prism" },
@@ -176,6 +207,7 @@ const QUICK_MOTIFS = [
 ];
 
 export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName }: ViewerProps) {
+  const [, setLocation] = useLocation();
   const chosen = typeof content.chosen === "number" ? content.chosen : 0;
   const [brandTitle, setBrandTitle] = useState(bizName || "1 Click Business");
   const [tagline, setTagline] = useState("AI LAUNCH STUDIO");
@@ -187,6 +219,9 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
   const [isGenerating, setIsGenerating] = useState(false);
   const [copiedSvgIdx, setCopiedSvgIdx] = useState<number | null>(null);
   const [exportingIdx, setExportingIdx] = useState<number | null>(null);
+  const [tweakPrompt, setTweakPrompt] = useState("");
+  const [isTweaking, setIsTweaking] = useState(false);
+  const [tweakError, setTweakError] = useState<string | null>(null);
 
   // Build initial 6-concept suite if existing concepts are old 1-item placeholder or lack svgCode
   const [concepts, setConcepts] = useState<GeneratedLogoConcept[]>(() => {
@@ -259,7 +294,7 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
         geminiApiKey: geminiKey.trim() || undefined,
       });
       setConcepts(next);
-      saveLocalLogoConcepts(bizId, next, chosen);
+      saveLocalLogoConcepts(bizId, next, chosen, { variations: [], chosenVariation: 0, variationSourceId: "" });
     } finally {
       setIsGenerating(false);
     }
@@ -281,15 +316,45 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
   };
 
   const handleSelectConcept = (idx: number) => {
-    saveLocalLogoConcepts(bizId, concepts, idx);
+    saveLocalLogoConcepts(bizId, concepts, idx, { variations: [], chosenVariation: 0, variationSourceId: "" });
     if (choose) choose(idx);
+    setLocation(`/dashboard/logo-generation/variations?c=${idx}${bizId ? `&b=${bizId}` : ""}`);
+  };
+
+  const handleTweakChosen = async () => {
+    const adjustment = tweakPrompt.trim();
+    if (!adjustment || !activeConcept) return;
+    setIsTweaking(true);
+    setTweakError(null);
+    try {
+      if (geminiKey.trim()) {
+        localStorage.setItem("1cb_gemini_api_key", geminiKey.trim());
+      }
+      const tweaked = await requestLogoTweak({
+        concept: activeConcept,
+        businessName: brandTitle || bizName,
+        tagline,
+        adjustment,
+        palette,
+        renderMode,
+        geminiApiKey: geminiKey.trim() || undefined,
+      });
+      const next = concepts.map((c, i) => (i === chosen ? tweaked : c));
+      setConcepts(next);
+      saveLocalLogoConcepts(bizId, next, chosen, { variations: [], chosenVariation: 0, variationSourceId: "" });
+      setTweakPrompt("");
+    } catch (err) {
+      setTweakError(err instanceof Error ? err.message : "Could not adjust that logo. Try again.");
+    } finally {
+      setIsTweaking(false);
+    }
   };
 
   return (
     <div className="space-y-8">
       {/* Cutting-Edge GenAI Logo Studio Control Panel */}
       <section className="b3 hard bg-paper p-5 md:p-7">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-[3px] border-ink pb-5">
+        <div className="border-b-[3px] border-ink pb-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 bg-ink text-sun px-2.5 py-1 text-xs font-black uppercase tracking-wider">
@@ -307,17 +372,11 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
             </p>
           </div>
 
-          {/* Render Engine Switcher */}
-          <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted">Active GenAI Mode:</span>
-            <div className="inline-flex border-[2.5px] border-ink bg-cream p-1">
-              {(
-                [
-                  { id: "hybrid", label: "⚡ Hybrid AI (Vector + Diffusion)" },
-                  { id: "vector-ai", label: "📐 Neural Vector SVG" },
-                  { id: "diffusion-ai", label: "🎨 Diffusion Raster AI" },
-                ] as const
-              ).map((m) => (
+          {/* Render style chooser with plain-language labels and examples */}
+          <div className="mt-5 flex w-full flex-col gap-2">
+            <span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose a logo style</span>
+            <div className="grid grid-cols-3 gap-2">
+              {LOGO_RENDER_CHOICES.map((m) => (
                 <button
                   key={m.id}
                   type="button"
@@ -325,14 +384,22 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
                     setRenderMode(m.id);
                     handleGenerateAll(palette, aiPrompt, m.id);
                   }}
-                  className={`px-3 py-1.5 text-xs font-black uppercase transition-all cursor-pointer ${
-                    renderMode === m.id ? "bg-ink text-sun shadow-[2px_2px_0px_#000]" : "text-ink hover:bg-paper"
+                  className={`border-[2.5px] border-ink p-1.5 text-left transition-all cursor-pointer ${
+                    renderMode === m.id ? "bg-ink text-sun shadow-[2px_2px_0px_#000]" : "bg-cream text-ink hover:bg-paper"
                   }`}
                 >
-                  {m.label}
+                  <img
+                    src={m.example}
+                    alt={m.exampleAlt}
+                    className="mb-1.5 aspect-square w-full border-2 border-ink object-cover bg-white"
+                  />
+                  <span className="block text-[10px] sm:text-xs font-black uppercase leading-tight">{m.label}</span>
                 </button>
               ))}
             </div>
+            <p className="text-[11px] font-bold text-ink/80">
+              Logos and icons stay sharp at any size. Photos and artwork are full-color images.
+            </p>
           </div>
         </div>
 
@@ -600,9 +667,15 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
                     onClick={() => handleSelectConcept(i)}
                   />
                   {isSelected && (
-                    <span className="text-[11px] font-black uppercase text-emerald-800">
-                      ✓ Active on /sites/{bizSlug}
-                    </span>
+                    <button
+                      type="button"
+                      className="text-[11px] font-black uppercase text-emerald-800 underline decoration-2 underline-offset-2"
+                      onClick={() =>
+                        setLocation(`/dashboard/logo-generation/variations?c=${chosen}${bizId ? `&b=${bizId}` : ""}`)
+                      }
+                    >
+                      See variations of this logo
+                    </button>
                   )}
                 </div>
 
@@ -653,6 +726,59 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
           );
         })}
       </div>
+
+      {/* Adjust the chosen logo without regenerating the whole set */}
+      {activeConcept && (
+        <section className="b3 hard bg-paper p-5 md:p-6">
+          <p className="text-xs font-black uppercase tracking-wider">
+            Adjust the logo you picked · concept #{String(chosen + 1).padStart(2, "0")}
+          </p>
+          <h3 className="display mt-1 text-2xl">Tweak this logo with a text prompt</h3>
+          <p className="mt-1 text-sm font-semibold text-ink/80">
+            Keep the logo you like, then describe the change. The other options stay as they are.
+          </p>
+          <form
+            className="mt-4 flex flex-col gap-3 md:flex-row md:items-center"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleTweakChosen();
+            }}
+          >
+            <label htmlFor="logo-tweak-prompt" className="sr-only">
+              Describe how to adjust the chosen logo
+            </label>
+            <input
+              id="logo-tweak-prompt"
+              className="input flex-1 font-semibold text-sm"
+              maxLength={400}
+              value={tweakPrompt}
+              onChange={(e) => setTweakPrompt(e.target.value)}
+              placeholder="Describe the change"
+              disabled={isTweaking}
+            />
+            <button
+              type="submit"
+              className="btn btn-yellow shrink-0 font-black cursor-pointer"
+              disabled={isTweaking || !tweakPrompt.trim()}
+            >
+              {isTweaking ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Adjusting this logo…
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-4 w-4" /> Adjust this logo
+                </>
+              )}
+            </button>
+          </form>
+          {tweakError && (
+            <p role="alert" className="mt-3 text-sm font-extrabold">
+              {tweakError}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Live Brand Mockup Showcase for Selected Logo */}
       {activeConcept?.image?.url && (
@@ -740,33 +866,50 @@ export function LogoViewer({ content, choose, choosing, bizId, bizSlug, bizName 
 /* ---------------- 07 Generative AI Website & Web App Studio ---------------- */
 
 export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initialSlug, bizName }: ViewerProps) {
+  const { data: biz } = useBusiness(bizId);
+  const context = collectWebsiteContext({
+    name: biz?.business.name || bizName,
+    intake: biz?.business.intake,
+    assets: biz?.assets as Record<string, { content?: Record<string, unknown> | null }>,
+  });
+  const suggestedVibe = autoSelectVibe(context);
+  const suggestedApp = autoSelectAppType(context);
+
   const [siteData, setSiteData] = useState<Record<string, any>>(initialContent);
   const [activeSlug, setActiveSlug] = useState(initialSlug || "my-business");
   const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [studioTab, setStudioTab] = useState<"create" | "iterate" | "host">("create");
   const [previewRev, setPreviewRev] = useState(1);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Generative AI Form State
-  const [builderName, setBuilderName] = useState(bizName || "My Creative Business");
+  const [builderName, setBuilderName] = useState(context.businessName || bizName || "My Business");
   const [builderPrompt, setBuilderPrompt] = useState(
-    (initialContent.creativePrompt as string) ||
-      `An above-and-beyond interactive web app and conversion site for ${bizName || "our customers"}`,
+    (initialContent.creativePrompt as string) || context.idea || "",
   );
   const [builderVibe, setBuilderVibe] = useState<WebsiteVibeId>(
-    (initialContent.vibeId as WebsiteVibeId) || "neo-brutalist",
+    (initialContent.vibeId as WebsiteVibeId) || (initialContent.vibe as WebsiteVibeId) || suggestedVibe,
   );
   const [builderAppType, setBuilderAppType] = useState<InteractiveAppType>(
-    (initialContent.interactiveApp?.type as InteractiveAppType) || "quote-calculator",
+    (initialContent.interactiveApp?.type as InteractiveAppType) || suggestedApp,
   );
   const [iterationInput, setIterationInput] = useState("");
   const [isSynthesizing, setIsSynthesizing] = useState(false);
 
-  // Hosting & Custom Domain State
   const [customSlugInput, setCustomSlugInput] = useState(initialSlug || "my-business");
   const [customDomainInput, setCustomDomainInput] = useState(
     (initialContent.customDomain as string) || "",
   );
   const [hostingNotice, setHostingNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!biz) return;
+    setBuilderName(context.businessName || bizName);
+    if (!builderPrompt) setBuilderPrompt(context.idea || "");
+    setBuilderVibe((current) => current || suggestedVibe);
+    setBuilderAppType((current) => current || suggestedApp);
+    // Only refill when the loaded business identity changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [biz?.business.id, biz?.business.name]);
 
   const url = `${window.location.origin}/sites/${activeSlug}`;
   const history = (siteData.iterationHistory ?? []) as SiteVersionSnapshot[];
@@ -774,21 +917,39 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
   const deviceWidth =
     device === "desktop" ? "w-full" : device === "tablet" ? "w-[768px] mx-auto" : "w-[390px] mx-auto";
 
-  const handleGenerateSite = (e: React.FormEvent) => {
-    e.preventDefault();
+  const pulledItems = [
+    { label: "Business", value: context.businessName },
+    { label: "Idea", value: context.idea },
+    { label: "Location", value: context.location },
+    { label: "Customer", value: context.customer },
+    { label: "Plan pricing", value: context.plan?.pricing?.map((p) => `${p.item} ${p.price}`).join(" · ") },
+    { label: "Brand", value: context.brand?.mission || context.brand?.taglines?.[0] },
+    { label: "Colors & fonts", value: context.theme?.headingFont ? `${context.theme.headingFont} / ${context.theme.bodyFont}` : "" },
+    { label: "Logo", value: context.logoUrl ? "Chosen logo ready" : "" },
+  ].filter((item) => item.value);
+
+  const handleGenerateSite = (e?: React.FormEvent) => {
+    e?.preventDefault();
     setIsSynthesizing(true);
     setTimeout(() => {
       const next = generateCreativeWebsite({
-        businessName: builderName || bizName,
-        creativePrompt: builderPrompt,
-        vibeId: builderVibe,
-        appType: builderAppType,
+        businessName: builderName || context.businessName || bizName,
+        location: context.location,
+        customer: context.customer,
+        prompt: builderPrompt || context.idea,
+        vibe: showAdvanced ? builderVibe : suggestedVibe,
+        appType: showAdvanced ? builderAppType : suggestedApp,
+        context: { ...context, businessName: builderName || context.businessName },
+        existingSite: siteData,
         existingHistory: history,
+        autoSelect: !showAdvanced,
       });
       if (customDomainInput.trim()) {
         next.customDomain = customDomainInput.trim();
       }
       setSiteData(next);
+      setBuilderVibe(next.vibe);
+      setBuilderAppType(next.interactiveApp.type);
       saveLocalWebsiteData(bizId || activeSlug, next, activeSlug, builderName);
       setPreviewRev((r) => r + 1);
       setIsSynthesizing(false);
@@ -801,9 +962,9 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
     if (!clean) return;
     setIsSynthesizing(true);
     setTimeout(() => {
-      const next = iterateCreativeWebsite(siteData, clean, builderName || bizName);
+      const next = iterateCreativeWebsite(siteData as any, builderName || bizName, clean, context);
       setSiteData(next);
-      setBuilderVibe((next.vibeId as WebsiteVibeId) || builderVibe);
+      setBuilderVibe((next.vibeId as WebsiteVibeId) || next.vibe || builderVibe);
       if (next.interactiveApp?.type) {
         setBuilderAppType(next.interactiveApp.type as InteractiveAppType);
       }
@@ -816,11 +977,11 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
 
   const handleRestoreVersion = (snap: SiteVersionSnapshot) => {
     const restored: Record<string, any> = {
-      ...snap.data,
+      ...(snap.siteData || snap.data),
       iterationHistory: history,
     };
     setSiteData(restored);
-    saveLocalWebsiteData(bizId || activeSlug, restored, activeSlug, builderName);
+    saveLocalWebsiteData(bizId || activeSlug, restored as any, activeSlug, builderName);
     setPreviewRev((r) => r + 1);
   };
 
@@ -844,8 +1005,8 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
       customDomain: cleanDomain,
     };
     setSiteData(next);
-    const savedSlug = saveLocalWebsiteData(bizId || activeSlug, next, finalSlug, builderName);
-    setActiveSlug(savedSlug || finalSlug);
+    const saved = saveLocalWebsiteData(bizId || activeSlug, next as any, finalSlug, builderName);
+    setActiveSlug(saved?.slug || finalSlug);
     setPreviewRev((r) => r + 1);
     setHostingNotice(
       cleanDomain
@@ -878,7 +1039,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
           <CopyButton text={url} label="Copy Live URL" className="!bg-paper" />
           <button
             type="button"
-            onClick={() => downloadStandaloneSiteHtml(siteData, builderName || bizName, activeSlug)}
+            onClick={() => downloadStandaloneSiteHtml(siteData as any, builderName || bizName, activeSlug)}
             className="btn btn-sm bg-mint text-ink font-black cursor-pointer"
           >
             <Download className="h-4 w-4" strokeWidth={2.5} /> Export HTML5 Web App
@@ -921,10 +1082,10 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
               <Sparkles className="h-3.5 w-3.5 text-mint" /> Generative AI Website &amp; Interactive Web App Studio
             </span>
             <h2 className="display mt-2 text-2xl sm:text-3xl md:text-4xl">
-              Create, Iterate Until Satisfied &amp; Host Free
+              One click builds a site from your business
             </h2>
             <p className="mt-1 text-xs sm:text-sm font-bold text-ink/75 max-w-3xl">
-              Describe your dream website or interactive web app below. Then iterate as many times as you want until every headline, calculator, aesthetic vibe, and section is 100% right.
+              We pull your name, offer, pricing, brand, colors, and logo from earlier steps. Generate now, then refine with plain-English notes if you want.
             </p>
           </div>
 
@@ -961,124 +1122,130 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
           </div>
         </div>
 
-        {/* TAB 1: GENERATIVE AI FORM */}
+        {/* TAB 1: ONE-CLICK GENERATE */}
         {studioTab === "create" && (
-          <form onSubmit={handleGenerateSite} className="mt-6 grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5 space-y-4">
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  1. Business or Web App Name
-                </label>
-                <input
-                  type="text"
-                  value={builderName}
-                  onChange={(e) => setBuilderName(e.target.value)}
-                  className="input font-extrabold text-sm"
-                  placeholder="e.g. Mouth Off, Nova AI Studio, Apex Detail..."
-                />
+          <form onSubmit={handleGenerateSite} className="mt-6 space-y-5">
+            <div className="b3 bg-cream p-4 md:p-5">
+              <p className="text-xs font-black uppercase tracking-wider">Pulled from your earlier steps</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {pulledItems.length ? (
+                  pulledItems.map((item) => (
+                    <div key={item.label} className="border-2 border-ink bg-paper px-3 py-2">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-muted">{item.label}</p>
+                      <p className="text-sm font-bold leading-snug line-clamp-2">{item.value}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm font-semibold">
+                    We will use your business name and fill in a complete site. Finish the idea, plan, brand, colors, or logo steps to make it even more specific.
+                  </p>
+                )}
               </div>
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-1">
-                  2. What should your creative website / web app do?
-                </label>
-                <textarea
-                  rows={3}
-                  value={builderPrompt}
-                  onChange={(e) => setBuilderPrompt(e.target.value)}
-                  className="input font-semibold text-xs leading-relaxed"
-                  placeholder="Describe your vision, target audience, interactive calculator or booking flow, and special offer..."
-                />
-              </div>
+              <p className="mt-3 text-xs font-bold text-ink/75">
+                Auto-selected look: <strong>{WEBSITE_VIBES.find((v) => v.id === suggestedVibe)?.name}</strong>
+                {" · "}
+                Auto-selected customer tool: <strong>{INTERACTIVE_APP_TEMPLATES.find((t) => t.id === suggestedApp)?.label}</strong>
+              </p>
             </div>
 
-            <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-1.5">
-                  3. Embedded Interactive Web App Module
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {INTERACTIVE_APP_TEMPLATES.map((tpl) => {
-                    const active = builderAppType === tpl.id;
-                    return (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => setBuilderAppType(tpl.id)}
-                        className={`p-2.5 text-left border-2 border-ink transition-all cursor-pointer ${
-                          active ? "bg-sun shadow-[2px_2px_0px_#000]" : "bg-cream hover:bg-white"
-                        }`}
-                      >
-                        <p className="text-xs font-black">
-                          {tpl.badge} {tpl.label}
-                        </p>
-                        <p className="text-[10px] font-semibold text-ink/75 mt-0.5 line-clamp-1">
-                          {tpl.description}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-1.5">
-                  4. Visual Aesthetic Vibe
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {WEBSITE_VIBES.map((v) => {
-                    const active = builderVibe === v.id;
-                    return (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => setBuilderVibe(v.id)}
-                        className={`p-2 text-left border-2 border-ink transition-all cursor-pointer ${
-                          active ? "bg-mint shadow-[2px_2px_0px_#000]" : "bg-cream hover:bg-white"
-                        }`}
-                      >
-                        <p className="text-[11px] font-black leading-tight">{v.name}</p>
-                        <p className="text-[9px] font-bold uppercase text-ink/70 mt-0.5">{v.badge}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-dashed border-ink/25">
-                <div>
-                  <p className="text-xs font-black uppercase text-emerald-800">
-                    Step 1 of 3 · Leads directly to Step 2 (Iterate &amp; Refine) ➔
-                  </p>
-                  <p className="text-xs font-bold text-ink/75">
-                    Generates hero, interactive calculator, 3-tier pricing, and CRM lead form—then takes you straight to Step 2!
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setStudioTab("iterate")}
-                    className="btn btn-sm btn-quiet font-black text-xs cursor-pointer"
-                  >
-                    Skip to Step 2 ➔
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSynthesizing}
-                    className="btn btn-yellow font-black cursor-pointer shadow-[3px_3px_0px_#000]"
-                  >
-                    {isSynthesizing ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" /> Synthesizing Live Site…
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-4 w-4 fill-ink" /> Build My Site &amp; Continue to Step 2 ➔
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="btn btn-sm btn-quiet font-black text-xs cursor-pointer"
+              >
+                <Sliders className="h-3.5 w-3.5" /> {showAdvanced ? "Hide optional customization" : "Optional customization"}
+              </button>
+              <button
+                type="submit"
+                disabled={isSynthesizing}
+                className="btn btn-yellow font-black cursor-pointer shadow-[3px_3px_0px_#000]"
+              >
+                {isSynthesizing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Building your site…
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 fill-ink" /> Generate my website
+                  </>
+                )}
+              </button>
             </div>
+
+            {showAdvanced && (
+              <div className="grid gap-6 lg:grid-cols-12 border-t-2 border-dashed border-ink/25 pt-5">
+                <div className="lg:col-span-5 space-y-4">
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1">Business name</label>
+                    <input
+                      type="text"
+                      value={builderName}
+                      onChange={(e) => setBuilderName(e.target.value)}
+                      className="input font-extrabold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1">
+                      Extra direction (optional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={builderPrompt}
+                      onChange={(e) => setBuilderPrompt(e.target.value)}
+                      className="input font-semibold text-xs leading-relaxed"
+                      placeholder="e.g. Emphasize weekend appointments and our family-home packages"
+                    />
+                  </div>
+                </div>
+                <div className="lg:col-span-7 space-y-4">
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1.5">Customer tool</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {INTERACTIVE_APP_TEMPLATES.map((tpl) => {
+                        const active = builderAppType === tpl.id;
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() => setBuilderAppType(tpl.id)}
+                            className={`p-2.5 text-left border-2 border-ink transition-all cursor-pointer ${
+                              active ? "bg-sun shadow-[2px_2px_0px_#000]" : "bg-cream hover:bg-white"
+                            }`}
+                          >
+                            <p className="text-xs font-black">
+                              {tpl.badge} {tpl.label}
+                            </p>
+                            <p className="text-[10px] font-semibold text-ink/75 mt-0.5 line-clamp-1">{tpl.description}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-wider mb-1.5">Visual vibe</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      {WEBSITE_VIBES.map((v) => {
+                        const active = builderVibe === v.id;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => setBuilderVibe(v.id)}
+                            className={`p-2 text-left border-2 border-ink transition-all cursor-pointer ${
+                              active ? "bg-mint shadow-[2px_2px_0px_#000]" : "bg-cream hover:bg-white"
+                            }`}
+                          >
+                            <p className="text-[11px] font-black leading-tight">{v.name}</p>
+                            <p className="text-[9px] font-bold uppercase text-ink/70 mt-0.5">{v.badge}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </form>
         )}
 
@@ -1096,7 +1263,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
                     value={iterationInput}
                     onChange={(e) => setIterationInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleIterateSite(iterationInput)}
-                    placeholder="e.g. 'Switch to dark cyber glass theme', 'Add an ROI simulator', 'Make headlines bolder', 'Lower starter price to $79'..."
+                    placeholder="e.g. Make the tone warmer, add weekend hours, or change the signature package to $189"
                     className="input flex-1 font-semibold text-sm"
                   />
                   <button
@@ -1159,7 +1326,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
                       className="bg-white hover:bg-mint text-ink border-2 border-ink px-3 py-1 text-xs font-bold cursor-pointer"
                     >
                       <span className="font-black text-emerald-800 mr-1">v{snap.version}</span>
-                      {snap.prompt}
+                      {snap.promptUsed || snap.prompt}
                     </button>
                   ))}
                 </div>
@@ -1267,7 +1434,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
               </div>
               <button
                 type="button"
-                onClick={() => downloadStandaloneSiteHtml(siteData, builderName || bizName, activeSlug)}
+                onClick={() => downloadStandaloneSiteHtml(builderName || bizName, activeSlug, siteData as any)}
                 className="btn btn-yellow w-full justify-center font-black mt-4 cursor-pointer"
               >
                 <Download className="h-4 w-4" /> Download index.html

@@ -112,6 +112,10 @@ export function startPipeline(user: User, businessId: number, opts: { from?: str
     try {
       const access = await getAccess(user);
       const owned = new Set(access.tools);
+      const paid = access.plans.some((p) => p.status === "active");
+      if (!paid) {
+        for (const slug of access.tools) owned.add(slug);
+      }
       const startWave = opts.from ? Math.max(0, PIPELINE.findIndex((w) => w.includes(opts.from!))) : 0;
       const waves = PIPELINE.slice(startWave).map((w) => w.filter((t) => owned.has(t)));
       // Mark everything queued so the UI can show the full plan immediately.

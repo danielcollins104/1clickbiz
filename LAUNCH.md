@@ -20,8 +20,9 @@ MRR reflects active subscriptions of registered app users, includes subscription
 
 1. In Autumn, deploy/connect the production environment to your live Stripe account. Finish any Stripe activation requirements.
 2. Supply the production Autumn key securely as `AUTUMN_PROD_SECRET_KEY` in the root `.env`. This is a CLI credential, not the application's active billing key.
-3. Preview configuration with `bunx atmn push -p`. Inspect every live plan and the diff before applying it. The bundle must produce **$99/month** at checkout; individual prices must match the storefront. This installed Autumn API uses whole-dollar price amounts, verified in sandbox checkout; do not multiply by 100 based on older examples.
+3. Preview configuration with `bunx atmn push -p`. Inspect every live plan and the diff before applying it. Launch Pass must produce **$49 one-time**, Keep It Live **$19/month**, and Keep It Live Annual **$180/year**. This installed Autumn API uses whole-dollar price amounts, verified in sandbox checkout; do not multiply by 100 based on older examples.
 4. After approving the pricing diff, apply with `bunx atmn push -p --yes`.
+   Optional partner URL overrides (Vite, no UI code changes): `VITE_PARTNER_LLC_URL`, `VITE_PARTNER_DOMAIN_URL`, `VITE_PARTNER_BANKING_URL`.
 5. **Explicitly approve live charging before replacing `AUTUMN_SECRET_KEY` with the live key.** Preview and local app share the root `.env`; changing that value makes their checkouts live too. No live purchase has been submitted by testing.
 6. At the launch switch, set `WEBSITE_URL=https://1clickbiz.run.place`. Restart/redeploy the application so it uses the new configuration.
 
@@ -44,7 +45,7 @@ Email templates are implemented but real delivery and email-based password reset
 
 ## 5. Publishing and final checks
 
-Use **Publish** in the Runable website preview dashboard to update the published site. Review Terms, Privacy and Refund language for AI Service Hub LLC (Minnesota, USA) with the owner/legal adviser before accepting paying customers. No routine refunds; statutory rights still apply; cancellation retains access through the paid period.
+Use **Publish** in the Runable website preview dashboard to update the published site. Review Terms, Privacy and Refund language for AI Service Hub LLC (Minnesota, USA) with the owner/legal adviser before accepting paying customers. 14-day money-back guarantee; statutory rights still apply; Keep It Live cancellation retains access through the paid period. Launch Pass does not auto-renew.
 
 Check the published site after publishing:
 - Google sign-in and authorized admin access; non-admin access denied.

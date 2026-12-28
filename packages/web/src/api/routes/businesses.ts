@@ -65,10 +65,7 @@ export const businesses = {
 
   /** Creates a business from the intake answers and starts generating everything. */
   create: authed.input(IntakeSchema).handler(async ({ input, context }) => {
-    const access = await getAccess(context.user);
-    if (!access.tools.length) {
-      throw new ORPCError("FORBIDDEN", { message: "Subscribe to unlock the tools first." });
-    }
+    await getAccess(context.user);
     const [biz] = await db
       .insert(bizTable)
       .values({ userId: context.user.id, slug: `biz-${crypto.randomUUID().slice(0, 8)}`, intake: input })

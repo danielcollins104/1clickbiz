@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { PRESETS } from "./QuickStartModal";
 import { useCreateBusiness, useSession } from "../queries/business";
-import { setLocalSession } from "../lib/auth";
 import { money } from "../lib/format";
 
 interface IncomePath {
@@ -131,7 +130,7 @@ const INCOME_PATHS: IncomePath[] = [
     defaultClients: 15,
     hoursPerClient: 2,
     whyItWorks:
-      "Our 13 AI engines adapt to any custom product, service, or local business—automatically building your tailored pricing, brand, and live website.",
+      "The launch engines adapt to any custom product, service, or local business—building your tailored pricing, brand, and website preview.",
     firstSaleTip:
       "Launch your free live website with an interactive quote/booking form and share your Founding Offer with your first 10 prospects.",
   },
@@ -179,10 +178,9 @@ export function IncomeFreedomCalculator() {
     setIsLaunching(true);
     try {
       if (!session) {
-        setLocalSession({
-          email: "danielcollins104@gmail.com",
-          name: "Daniel Collins",
-        });
+        navigate("/login?next=/start");
+        setIsLaunching(false);
+        return;
       }
       const matchedPreset =
         PRESETS.find((p) => p.id === activePath.presetId) ?? PRESETS[0]!;
@@ -230,7 +228,7 @@ export function IncomeFreedomCalculator() {
               The 1-Customer Rule:
             </p>
             <p className="font-black text-sm sm:text-base mt-0.5">
-              Just <span className="underline decoration-2">1 customer</span> pays for your entire membership!
+              Just <span className="underline decoration-2">1 customer</span> can cover the $49 Launch Pass.
             </p>
           </div>
         </div>
@@ -453,7 +451,7 @@ export function IncomeFreedomCalculator() {
                 </li>
                 <li className="flex items-center justify-between border-b border-ink/20 pb-2">
                   <span className="flex items-center gap-2">
-                    <DollarSign className="h-4 w-4" /> Free Live Website &amp; CRM Hosting:
+                    <DollarSign className="h-4 w-4" /> Website preview, then Launch Pass hosting:
                   </span>
                   <span className="bg-mint px-2 py-0.5 border border-ink">
                     $0 / Free Forever
@@ -461,7 +459,7 @@ export function IncomeFreedomCalculator() {
                 </li>
                 <li className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <Check className="h-4 w-4 stroke-[3]" /> All 13 AI Business Engines:
+                    <Check className="h-4 w-4 stroke-[3]" /> 8 launch engines:
                   </span>
                   <span>Ready in 60 Seconds</span>
                 </li>

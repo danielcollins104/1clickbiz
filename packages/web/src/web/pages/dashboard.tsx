@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { ArrowRight, ArrowUpRight, Check, Compass, ExternalLink, Globe, Layers, LayoutGrid, Loader2, Lock, MessageSquare, Pencil, Plus, RefreshCw, Sparkles, X, Zap } from "lucide-react";
+import { ArrowUpRight, Check, Compass, ExternalLink, Globe, Layers, LayoutGrid, Loader2, Lock, MessageSquare, Pencil, Plus, RefreshCw, Sparkles, X, Zap } from "lucide-react";
 import { Onboarding } from "../components/onboarding";
 import { useUpdateOnboarding } from "../queries/launch";
 import { PageLoader } from "../components/protected-route";
 import { ProductIcon } from "../components/product-art";
 import { STATUS, TOOLS, type Img } from "../lib/tools";
-import { money } from "../lib/format";
+import { canUseTool } from "../lib/access";
 import { useCart } from "../lib/cart";
 import {
   errorMessage,
@@ -104,10 +104,10 @@ const LAUNCH_PHASES = [
   {
     step: "PHASE 4",
     title: "Make It Legal, Get Funded & Earn Real Income!",
-    subtitle: "Check off your legal setup, apply for grants, manage incoming customer inquiries in your CRM, and ask Solomon™ how to grow your income daily.",
+    subtitle: "Check off your legal setup, apply for grants, review incoming customer inquiries, and ask Solomon™ how to grow your income daily.",
     nextHint: "🎉 Goal Reached: Your Business Is Live & Built for Financial Independence!",
     bg: "bg-paper",
-    slugs: ["launch-checklist", "funding-finder", "customer-crm", "ai-advisor"],
+    slugs: ["launch-checklist", "funding-finder", "ai-advisor"],
   },
 ];
 
@@ -186,14 +186,21 @@ export default function DashboardPage() {
   const [copiedDm, setCopiedDm] = useState(false);
   const justPaid = params.get("checkout") === "success";
   const tried = useRef(0);
+  const [confirmFailed, setConfirmFailed] = useState(false);
 
   const bizId = Number(params.get("b")) || list?.[0]?.id;
   const { data, isLoading: bizLoading } = useBusiness(bizId);
 
   useEffect(() => {
     if (!justPaid || refresh.isPending) return;
-    if (tried.current >= 4) return;
-    if (tried.current > 0 && (access?.tools.length ?? 0) > 0) return;
+    if ((access?.tools.length ?? 0) > 0) {
+      setConfirmFailed(false);
+      return;
+    }
+    if (tried.current >= 4) {
+      setConfirmFailed(true);
+      return;
+    }
     const t = setTimeout(() => {
       tried.current += 1;
       refresh.mutate({});
@@ -203,7 +210,7 @@ export default function DashboardPage() {
 
   if (accessLoading || listLoading) return <PageLoader label="Loading your dashboard" />;
 
-  const owned = new Set(access?.tools ?? []);
+  const owned = new Set(TOOLS.filter((t) => canUseTool(t.slug, access)).map((t) => t.slug));
   const gens = access?.generations;
   const firstName = session?.user.name?.split(" ")[0];
 
@@ -212,9 +219,10 @@ export default function DashboardPage() {
   const doneCount = ownedTools.filter((t) => assets[t.slug]?.status === "done").length;
   const building = data?.running || ownedTools.some((t) => assets[t.slug]?.status === "running");
   const siteReady = assets["website-generator"]?.status === "done";
-  const activePlans = (access?.plans ?? []).filter((p) => p.status === "active");
+  const activePlans = (access?.plans ?? []).filter((p: { status: string }) => p.status === "active");
   const redundantSingles =
-    activePlans.some((p) => p.planId === "phase_1_launch") && activePlans.some((p) => p.planId.startsWith("tool_") && !p.canceling);
+    activePlans.some((p: { planId: string }) => p.planId === "phase_1_launch" || p.planId === "launch_pass") &&
+    activePlans.some((p: { planId: string; canceling?: boolean }) => p.planId.startsWith("tool_") && !p.canceling);
 
   const renderToolCard = (t: (typeof TOOLS)[number]) => {
     const locked = !owned.has(t.slug);
@@ -268,7 +276,7 @@ export default function DashboardPage() {
           <div className="mt-4 pt-3 border-t-2 border-dashed border-ink/20 flex items-center justify-between text-xs font-black uppercase">
             {locked ? (
               <>
-                <span>{money(t.price)}/mo</span>
+                <span>Launch Pass · $49</span>
                 <span className="flex items-center gap-1">Unlock <ArrowUpRight className="h-4 w-4" strokeWidth={3} /></span>
               </>
             ) : (
@@ -320,8 +328,18 @@ export default function DashboardPage() {
         {justPaid && (
           <div className="b3 hard mb-8 flex flex-wrap items-center justify-between gap-4 bg-mint p-4">
             <p className="flex items-center gap-2 font-extrabold">
-              {owned.size ? <Check className="h-5 w-5" strokeWidth={4} /> : <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} />}
-              {owned.size ? `Payment received. ${owned.size} tool${owned.size === 1 ? "" : "s"} unlocked.` : "Confirming your payment…"}
+              {owned.size ? (
+                <Check className="h-5 w-5" strokeWidth={4} />
+              ) : refresh.isError || confirmFailed ? (
+                <Lock className="h-5 w-5" strokeWidth={3} />
+              ) : (
+                <Loader2 className="h-5 w-5 animate-spin" strokeWidth={3} />
+              )}
+              {owned.size
+                ? `Payment received. ${owned.size} tool${owned.size === 1 ? "" : "s"} unlocked.`
+                : refresh.isError || confirmFailed
+                  ? "Payment could not be verified. Paid tools stay locked."
+                  : "Confirming your payment…"}
             </p>
             {owned.size > 0 && !list?.length && (
               <Link to="/start" className="btn btn-sm">Start the intake <ArrowUpRight className="h-4 w-4" strokeWidth={3} /></Link>
@@ -349,10 +367,10 @@ export default function DashboardPage() {
                 </h2>
               </div>
               <div className="flex flex-wrap gap-2.5">
-                <Link to={`/dashboard/idea-wizard?b=${bizId}`} className="btn btn-sm bg-paper text-xs font-black">
+                <Link to={`/dashboard/idea-wizard?b=${bizId}`} className="btn btn-sm bg-paper text-ink text-xs font-black">
                   1. Review Idea &amp; Plan (#01–#03)
                 </Link>
-                <Link to={`/dashboard/logo-generation?b=${bizId}`} className="btn btn-sm bg-paper text-xs font-black">
+                <Link to={`/dashboard/logo-generation?b=${bizId}`} className="btn btn-sm bg-paper text-ink text-xs font-black">
                   2. Pick Name &amp; Logo (#04–#06)
                 </Link>
                 {siteReady && (
@@ -396,7 +414,7 @@ export default function DashboardPage() {
                 </select>
               </div>
             )}
-            <span className="chip bg-paper">{owned.size} of 13 tools unlocked</span>
+            <span className="chip bg-paper">{owned.size} of {TOOLS.length} tools unlocked</span>
             {gens && (
               <span className="chip bg-cream">
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={3} /> {gens.remaining} / {gens.granted} AI generations left
@@ -424,7 +442,7 @@ export default function DashboardPage() {
                     rebuild.mutate({ id: data.business.id }, { onError: (e) => setRebuildError(errorMessage(e)) });
                   }}
                 >
-                  <RefreshCw className={`h-4 w-4 ${rebuild.isPending ? "animate-spin" : ""}`} strokeWidth={3} /> Regenerate All 13
+                  <RefreshCw className={`h-4 w-4 ${rebuild.isPending ? "animate-spin" : ""}`} strokeWidth={3} /> Regenerate all
                 </button>
               </>
             )}
@@ -453,7 +471,7 @@ export default function DashboardPage() {
                   {typeof window !== "undefined" ? window.location.origin : ""}/sites/<span className="text-blue-700 bg-sun/40 px-1 border border-ink/40 font-bold">{data.business.slug}</span>
                 </p>
                 <p className="text-xs font-semibold text-muted mt-0.5">
-                  Share this link on social media or with clients—every contact form inquiry goes straight into Tool #12 (Customer CRM).
+                  Share this link on social media or with clients—every contact form inquiry lands in your lead inbox.
                 </p>
               </div>
             </div>
@@ -742,11 +760,11 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div>
-                <h2 className="display text-4xl md:text-5xl">No active subscription yet.</h2>
-                <p className="mt-3 max-w-xl font-bold">Subscribe to an individual AI engine, or unlock all 13 with the Phase 1 All-Access Pass, and your workspace opens right here.</p>
+                <h2 className="display text-4xl md:text-5xl">Start with a free preview.</h2>
+                <p className="mt-3 max-w-xl font-bold">Answer 8 questions to preview your website, brand, and business plan outline. Pay $49 once when you want exports, live grants, and publishing.</p>
                 <div className="mt-6 flex flex-wrap gap-4">
-                  <Link to="/subscribe" className="btn"><Zap className="h-5 w-5" strokeWidth={3} /> Subscribe All-Access · $99/mo</Link>
-                  <Link to="/pricing" className="btn btn-quiet">Compare Subscription Plans</Link>
+                  <Link to="/start" className="btn"><Zap className="h-5 w-5" strokeWidth={3} /> Start free preview</Link>
+                  <Link to="/pricing" className="btn btn-quiet">See Launch Pass · $49</Link>
                 </div>
               </div>
             )}
@@ -758,7 +776,7 @@ export default function DashboardPage() {
           <div id="phase-tools" className="mt-10">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-muted">Your 13 AI Business Engines</p>
+                <p className="text-xs font-black uppercase tracking-widest text-muted">Your launch engines</p>
                 <h2 className="display text-3xl md:text-4xl">Click any tool in order to review &amp; customize</h2>
               </div>
               <div className="inline-flex border-[2.5px] border-ink bg-cream p-1 self-start">
@@ -778,7 +796,7 @@ export default function DashboardPage() {
                     viewMode === "grid" ? "bg-ink text-sun" : "text-ink hover:bg-paper"
                   }`}
                 >
-                  <LayoutGrid className="h-3.5 w-3.5" /> All 13 Tools Grid
+                  <LayoutGrid className="h-3.5 w-3.5" /> All tools grid
                 </button>
               </div>
             </div>
