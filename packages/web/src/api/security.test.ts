@@ -72,35 +72,6 @@ function validPayload(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function createAuthTables() {
-  const client = createClient({ url: `file:${dbPath}` });
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS user (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE,
-      email_verified INTEGER NOT NULL DEFAULT 0,
-      image TEXT,
-      onboarding TEXT,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    )
-  `);
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS session (
-      id TEXT PRIMARY KEY,
-      expires_at INTEGER NOT NULL,
-      token TEXT NOT NULL UNIQUE,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL,
-      ip_address TEXT,
-      user_agent TEXT,
-      user_id TEXT NOT NULL
-    )
-  `);
-  client.close();
-}
-
 describe("BETTER_AUTH_SECRET fallback", () => {
   test("fails closed in production when the secret is missing", () => {
     expect(() => resolveBetterAuthSecret({ NODE_ENV: "production" })).toThrow(/BETTER_AUTH_SECRET/);
@@ -178,7 +149,6 @@ describe("API authentication", () => {
   let app: { fetch: (request: Request) => Response | Promise<Response> };
 
   beforeAll(async () => {
-    await createAuthTables();
     resetFirebaseCertCacheForTests();
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
