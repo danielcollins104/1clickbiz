@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Link, Route, Switch } from "wouter";
 import Index from "./pages/index";
+import SalesFunnelPage from "./pages/sales-funnel";
 import { Provider } from "./components/provider";
 import { Layout } from "./components/layout";
 import { PageLoader, ProtectedRoute } from "./components/protected-route";
@@ -21,7 +22,6 @@ const ResetPasswordPage = lazy(() => import("./pages/reset-password"));
 const AdminPage = lazy(() => import("./pages/admin"));
 const SitePage = lazy(() => import("./pages/site"));
 const AdvisorPage = lazy(() => import("./pages/advisor"));
-const SalesFunnelPage = lazy(() => import("./pages/sales-funnel"));
 
 function NotFound() {
   return (

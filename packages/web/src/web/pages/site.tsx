@@ -522,7 +522,7 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                                 <span className="text-lg leading-none mt-0.5">{tpl.emoji}</span>
                                 <div className="min-w-0">
                                   <p className="text-xs font-black leading-tight">{tpl.label}</p>
-                                  <p className="text-[11px] font-semibold text-ink/75 line-clamp-1">{tpl.description}</p>
+                                  <p className="text-[11px] font-semibold text-ink/75 text-pretty">{tpl.description}</p>
                                 </div>
                               </button>
                             ))}
@@ -542,7 +542,7 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                               }`}
                             >
                               <p className="text-xs font-black">{v.name}</p>
-                              <p className="text-[11px] font-semibold text-ink/75 line-clamp-2 mt-0.5">{v.description}</p>
+                              <p className="text-[11px] font-semibold text-ink/75 mt-0.5 text-pretty">{v.description}</p>
                             </button>
                           ))}
                         </div>
@@ -812,7 +812,7 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
             background: isDarkVibe ? "#1E293B" : "#131313",
             color: pageColors.primary,
           }}
-          className="border-b-2 border-black px-4 py-2 text-center text-xs font-black uppercase tracking-[0.18em]"
+          className="border-b-2 border-black px-4 py-2 text-center text-xs font-black uppercase tracking-[0.18em] text-pretty break-words"
         >
           {rawSite.announcement || `⚡ OFFICIAL INTERACTIVE WEB APP · ${data.name.toUpperCase()}`}
           {rawSite.customDomain && (
@@ -877,7 +877,7 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
           {/* Left Column: Hero Pitch + Trust Stats */}
           <div className="lg:col-span-6 space-y-6">
             <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black uppercase tracking-wider ${
+              className={`inline-flex max-w-full items-start gap-1.5 px-3 py-1.5 text-xs font-black uppercase tracking-wider ${
                 isBrutalist ? "border-2 border-black shadow-[2px_2px_0_#000]" : "rounded-full"
               }`}
               style={{
@@ -885,18 +885,20 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                 color: "#131313",
               }}
             >
-              <Zap className="h-3.5 w-3.5 fill-current" />
-              {rawSite.hero?.eyebrow || `${(data as any).location || "Local service"} · Clear pricing`}
+              <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-current" />
+              <span className="min-w-0 whitespace-normal break-words text-pretty">
+                {rawSite.hero?.eyebrow || `${(data as any).location || "Local service"} · Clear pricing`}
+              </span>
             </span>
 
             <h1
-              className="text-4xl sm:text-5xl md:text-6xl font-black leading-[1.02] tracking-tight"
+              className="text-4xl sm:text-5xl md:text-6xl font-black leading-[1.02] tracking-tight text-balance"
               style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}
             >
               {rawSite.hero?.headline || `${data.name}: Built for Effortless Results.`}
             </h1>
 
-            <p className="text-base sm:text-lg leading-relaxed opacity-85 font-medium">
+            <p className="text-base sm:text-lg leading-relaxed opacity-85 font-medium text-pretty">
               {rawSite.hero?.subheadline}
             </p>
 
@@ -940,10 +942,10 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                   }`}
                   style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
-                  <p className="text-xl md:text-2xl font-black" style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}>
+                  <p className="text-lg md:text-2xl font-black break-words text-pretty" style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}>
                     {st.value}
                   </p>
-                  <p className="text-[11px] font-bold uppercase opacity-75">{st.label}</p>
+                  <p className="text-[11px] font-bold uppercase opacity-75 break-words">{st.label}</p>
                 </div>
               ))}
             </div>
@@ -1114,12 +1116,12 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                       {feat.badge}
                     </span>
                     <h3
-                      className="mt-4 text-2xl font-black leading-snug"
+                      className="mt-4 text-2xl font-black leading-snug text-balance break-words"
                       style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}
                     >
                       {feat.title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed opacity-85 font-medium">
+                    <p className="mt-2.5 text-sm leading-relaxed opacity-85 font-medium text-pretty">
                       {feat.description}
                     </p>
                   </div>
@@ -1195,21 +1197,21 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                           )}
                         </div>
                         <h3
-                          className="text-2xl font-black"
+                          className="text-2xl font-black text-balance break-words"
                           style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}
                         >
                           {x.title}
                         </h3>
-                        <p className="mt-2.5 text-sm leading-relaxed opacity-85 font-medium">
+                        <p className="mt-2.5 text-sm leading-relaxed opacity-85 font-medium text-pretty">
                           {x.description}
                         </p>
 
                         {x.features && x.features.length > 0 && (
                           <ul className="mt-5 space-y-2 border-t border-current/15 pt-4 text-xs font-bold">
                             {x.features.map((f) => (
-                              <li key={f} className="flex items-center gap-2">
-                                <Check className="h-4 w-4 shrink-0 stroke-[3]" />
-                                <span>{f}</span>
+                              <li key={f} className="flex items-start gap-2">
+                                <Check className="mt-0.5 h-4 w-4 shrink-0 stroke-[3]" />
+                                <span className="min-w-0 break-words text-pretty">{f}</span>
                               </li>
                             ))}
                           </ul>
@@ -1293,12 +1295,12 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                   style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
                   <h3
-                    className="text-lg font-black"
+                    className="text-lg font-black text-balance break-words"
                     style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}
                   >
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm font-semibold leading-relaxed opacity-85">{item.body}</p>
+                  <p className="mt-2 text-sm font-semibold leading-relaxed opacity-85 text-pretty">{item.body}</p>
                 </div>
               ))}
             </div>
@@ -1323,7 +1325,7 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
               {rawSite.benefits.map((b) => (
                 <li
                   key={b}
-                  className="flex items-center gap-3 p-3.5 border-2 border-current/20 font-bold text-sm sm:text-base"
+                  className="flex items-start gap-3 p-3.5 border-2 border-current/20 font-bold text-sm sm:text-base"
                   style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
                   <span
@@ -1332,7 +1334,7 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
                   >
                     ✓
                   </span>
-                  <span>{b}</span>
+                  <span className="min-w-0 break-words text-pretty">{b}</span>
                 </li>
               ))}
             </ul>
@@ -1351,8 +1353,8 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
             <div className="mt-8 divide-y border-y-2 border-current/20">
               {rawSite.faq.map((f) => (
                 <details key={f.q} className="group py-4">
-                  <summary className="cursor-pointer list-none text-lg font-black flex items-center justify-between">
-                    <span>{f.q}</span>
+                  <summary className="cursor-pointer list-none text-lg font-black flex items-start justify-between gap-3">
+                    <span className="min-w-0 break-words text-pretty">{f.q}</span>
                     <span className="text-xl">+</span>
                   </summary>
                   <p className="mt-3 text-sm sm:text-base leading-relaxed opacity-85">{f.a}</p>

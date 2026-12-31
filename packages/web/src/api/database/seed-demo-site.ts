@@ -4,6 +4,8 @@ import { assets, businesses, user } from "./schema";
 import {
   collectWebsiteContext,
   generateCreativeWebsite,
+  siteNeedsUpgrade,
+  type CreativeSiteData,
 } from "../../web/lib/ai-website-engine";
 
 export const DEMO_SITE_SLUG = "mouth-off";
@@ -82,10 +84,7 @@ export async function ensureDemoSite() {
     const siteRow = await db.query.assets.findFirst({
       where: and(eq(assets.businessId, existing.id), eq(assets.tool, "website-generator")),
     });
-    const titles = ((siteRow?.content as { bentoFeatures?: { title?: string }[] } | null)?.bentoFeatures ?? [])
-      .map((f) => f.title || "")
-      .join(" ");
-    if (siteRow?.content && !titles.includes("…")) return existing;
+    if (siteRow?.content && !siteNeedsUpgrade(siteRow.content as Partial<CreativeSiteData>)) return existing;
   }
 
   const existingUser = await db.query.user.findFirst({ where: eq(user.id, DEMO_USER_ID) });

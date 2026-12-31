@@ -301,12 +301,32 @@ function firstText(...values: unknown[]): string {
   return "";
 }
 
-function clip(text: string, max: number): string {
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (clean.length <= max) return clean;
-  const sliced = clean.slice(0, max - 1);
-  const lastSpace = sliced.lastIndexOf(" ");
-  return `${(lastSpace > 24 ? sliced.slice(0, lastSpace) : sliced).trim()}…`;
+function fullText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function siteCopyHasEllipsis(site: Partial<CreativeSiteData>): boolean {
+  const values: string[] = [
+    site.announcement || "",
+    site.seo?.title || "",
+    site.seo?.description || "",
+    site.hero?.eyebrow || "",
+    site.hero?.headline || "",
+    site.hero?.subheadline || "",
+    ...(site.hero?.stats ?? []).flatMap((stat) => [stat.value || "", stat.label || ""]),
+    ...(site.services ?? []).flatMap((service) => [
+      service.title || "",
+      service.description || "",
+      service.badge || "",
+      ...(service.features ?? []),
+    ]),
+    ...(site.bentoFeatures ?? []).flatMap((feature) => [feature.title || "", feature.description || "", feature.highlight || ""]),
+    ...(site.benefits ?? []),
+    ...(site.trustSignals ?? []).flatMap((signal) => [signal.title || "", signal.body || ""]),
+    ...(site.faq ?? []).flatMap((item) => [item.q || "", item.a || ""]),
+    site.about?.body || "",
+  ];
+  return values.some((value) => value.includes("…"));
 }
 
 function escapeHtml(value: string): string {
@@ -772,7 +792,7 @@ function servicesFromContext(ctx: WebsiteBusinessContext, category: BusinessCate
       price: tier.price,
       features: [
         `Listed price: ${tier.price}`,
-        `For ${clip(customer.split(",")[0] || customer, 42)}`,
+        `For ${fullText(customer.split(",")[0] || customer)}`,
         `Order or ask a question from this page`,
       ],
     }));
@@ -869,7 +889,7 @@ function trustSignalsFor(ctx: WebsiteBusinessContext, category: BusinessCategory
       body: "Packages and starting rates are listed on this page. The estimator uses those same numbers.",
     },
     {
-      title: `Serving ${clip(location, 42)}`,
+      title: `Serving ${fullText(location)}`,
       body: `${ctx.businessName} is set up for ${customerLabel(ctx)} in ${location}.`,
     },
     {
@@ -1076,11 +1096,11 @@ export function generateCreativeWebsite(opts: {
     specificMessage ||
     specificAdvantage ||
     specificSolution ||
-    `${name} helps ${customer} in ${location} with ${clip(offer, 90)}.`;
+    `${name} helps ${customer} in ${location} with ${fullText(offer)}.`;
   const headline =
     tagline && tagline.length < 80 && !tagline.toLowerCase().startsWith(`${name.toLowerCase()}:`)
       ? tagline
-      : `${name} in ${clip(location, 32)}`;
+      : `${name} in ${fullText(location)}`;
   const prevHistory = opts.existingHistory ?? opts.existingSite?.iterationHistory ?? [];
   const nextVersionNum = prevHistory.length + 1;
 
@@ -1089,18 +1109,18 @@ export function generateCreativeWebsite(opts: {
     vibeId: vibe,
     customDomain: opts.customDomain ?? opts.existingSite?.customDomain ?? "",
     seo: {
-      title: `${name} · ${clip(offer, 48)}`,
-      description: `${name} serves ${customer} in ${location}. ${clip(valueProp, 140)}`,
+      title: `${name} · ${fullText(offer)}`,
+      description: `${name} serves ${customer} in ${location}. ${fullText(valueProp)}`,
     },
     announcement: `${name} · Serving ${location} · Transparent pricing on this page`,
     hero: {
-      eyebrow: `${location} · For ${clip(customer.split(",")[0] || customer, 42)}`,
+      eyebrow: `${location} · For ${fullText(customer.split(",")[0] || customer)}`,
       headline,
-      subheadline: `${/[.!?]$/.test(offer) ? clip(offer, 160) : `${clip(offer, 158)}.`} See packages and a starting estimate below, then send a note when you are ready.`,
+      subheadline: `${/[.!?]$/.test(offer) ? fullText(offer) : `${fullText(offer)}.`} See packages and a starting estimate below, then send a note when you are ready.`,
       cta: appType === "booking-scheduler" ? "Plan a booking" : appType === "product-configurator" ? "Build an order" : "See a starting quote",
       secondaryCta: "View packages",
       stats: [
-        { value: clip(location, 22), label: "Service area" },
+        { value: fullText(location), label: "Service area" },
         { value: services[0]?.price || "Listed", label: "Starting price" },
         { value: "Clear scope", label: "Agreed before we start" },
       ],
@@ -1141,7 +1161,7 @@ export function generateCreativeWebsite(opts: {
     services,
     steps: stepsFor(category, name),
     benefits: [
-      ctx.plan?.advantage || `A clear offer for ${clip(customer, 60)}`,
+      ctx.plan?.advantage || `A clear offer for ${fullText(customer)}`,
       `Serving ${location}`,
       "Package prices listed on this page",
       ctx.brand?.mission || "A simple way to ask a question or book",
@@ -1193,11 +1213,11 @@ function rewriteHeroTone(site: CreativeSiteData, instruction: string, name: stri
     site.hero.subheadline = `${name} works with ${customer}${location ? ` in ${location}` : ""}. Review the scope, confirm the details, and we will follow up promptly.`;
     site.hero.cta = "Request details";
   } else if (/bold|confident|clear|punch|headline/.test(lower)) {
-    site.hero.headline = `${name} — ${clip(site.about.body, 64)}`;
+    site.hero.headline = `${name} — ${fullText(site.about.body)}`;
     site.hero.subheadline = `Know the offer, the starting price, and how to book. ${name} keeps the next step simple.`;
     site.hero.cta = "See packages";
   } else if (/luxury|premium|elevat/.test(lower)) {
-    site.hero.headline = `${name}, considered service for ${clip(customer, 36)}`;
+    site.hero.headline = `${name}, considered service for ${fullText(customer)}`;
     site.hero.subheadline = `A more refined presentation of the same ${name} offer, with packages and pricing kept transparent.`;
   }
 }
@@ -1261,13 +1281,13 @@ function applyAddSection(site: CreativeSiteData, instruction: string) {
     ...site.bentoFeatures.slice(0, 2),
     {
       badge: "Added section",
-      title: clip(topic, 56),
+      title: fullText(topic),
       description: `${site.businessContext?.businessName || "This business"} now includes a dedicated note about ${topic}, written for the same customers and offer as the rest of the site.`,
       highlight: "Added from your note",
     },
   ];
   site.faq.push({
-    q: `Can you tell me more about ${clip(topic, 48)}?`,
+    q: `Can you tell me more about ${fullText(topic)}?`,
     a: `Yes. ${topic} is part of how ${site.businessContext?.businessName || "we"} works with customers. Send a note in the form and we will confirm the details.`,
   });
 }
@@ -1320,7 +1340,7 @@ export function iterateCreativeWebsite(
 
   if (/faq/.test(lower) && !/hour/.test(lower)) {
     next.faq.push({
-      q: clip(instruction.replace(/\.$/, ""), 72),
+      q: fullText(instruction.replace(/\.$/, "")),
       a: `Thanks for asking. ${businessName} can cover this as part of the offer on this page. Send the details in the contact form and we will confirm.`,
     });
   }
@@ -1511,7 +1531,7 @@ export function downloadStandaloneSiteHtml(
 
 export function siteNeedsUpgrade(site: Partial<CreativeSiteData> | null | undefined): boolean {
   if (!site?.interactiveApp || !site.bentoFeatures) return true;
-  if (site.bentoFeatures.some((f) => /…$/.test(f.title || "") || /…$/.test(f.description || ""))) return true;
+  if (siteCopyHasEllipsis(site)) return true;
   if (site.testimonials?.some((t) => /jordan m|taylor r|alex k|verified customer/i.test(`${t.author} ${t.role}`))) return true;
   if (site.hero?.stats?.some((s) => /★|rating|4\.9/i.test(`${s.value} ${s.label}`))) return true;
   if (site.services?.some((s) => /starter launch pack|growth membership/i.test(s.title))) return true;
