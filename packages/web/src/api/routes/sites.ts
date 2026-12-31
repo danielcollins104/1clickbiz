@@ -9,6 +9,13 @@ import { signImages } from "../lib/s3";
 import { notify, appUrl } from "../services/email";
 import { user } from "../database/schema";
 import { palette } from "../agent/generators";
+import { DEMO_SITE_SLUG, ensureDemoSite } from "../database/seed-demo-site";
+import {
+  collectWebsiteContext,
+  generateCreativeWebsite,
+  siteNeedsUpgrade,
+  type CreativeSiteData,
+} from "../../web/lib/ai-website-engine";
 
 /** Simple in-memory rate limit for the public lead form: 5 submissions / 10 min / IP+site. */
 const hits = new Map<string, number[]>();
@@ -23,11 +30,24 @@ function limited(key: string) {
 export const sites = {
   /** Public: everything needed to render /sites/:slug. */
   get: base.input(z.object({ slug: z.string() })).handler(async ({ input }) => {
+    if (input.slug === DEMO_SITE_SLUG) await ensureDemoSite();
     const biz = await db.query.businesses.findFirst({ where: eq(businesses.slug, input.slug) });
     if (!biz) throw new ORPCError("NOT_FOUND", { message: "Site not found" });
     const rows = await db.select().from(assets).where(eq(assets.businessId, biz.id));
     const map = Object.fromEntries(rows.filter((r) => r.content).map((r) => [r.tool, r.content!]));
     if (!map["website-generator"]) throw new ORPCError("NOT_FOUND", { message: "This site hasn't been generated yet." });
+    if (siteNeedsUpgrade(map["website-generator"] as Partial<CreativeSiteData>)) {
+      const upgraded = generateCreativeWebsite({
+        businessName: biz.name,
+        location: biz.intake.location,
+        customer: biz.intake.customer,
+        prompt: biz.intake.idea,
+        context: collectWebsiteContext({ name: biz.name, intake: biz.intake, assets: map }),
+        existingSite: map["website-generator"] as Partial<CreativeSiteData>,
+        autoSelect: true,
+      });
+      map["website-generator"] = upgraded as unknown as Record<string, unknown>;
+    }
     const logo = map["logo-generation"] as { concepts?: { image: { key: string } }[]; chosen?: number } | undefined;
     const chosenLogo = logo?.concepts?.[logo.chosen ?? 0]?.image ?? null;
     const theme = palette({ businessId: biz.id, slug: biz.slug, intake: biz.intake, name: biz.name, assets: map });

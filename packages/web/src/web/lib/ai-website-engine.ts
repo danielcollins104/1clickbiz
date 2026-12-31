@@ -1109,25 +1109,24 @@ export function generateCreativeWebsite(opts: {
     bentoFeatures: [
       {
         badge: "01 · The offer",
-        title: clip(ctx.plan?.solution || offer, 56),
-        description: clip(ctx.plan?.executiveSummary || offer, 180),
+        title: (ctx.plan?.solution || offer).replace(/\s+/g, " ").trim(),
+        description: (ctx.plan?.executiveSummary || offer).replace(/\s+/g, " ").trim(),
         highlight: "Built around the real offer",
       },
       {
         badge: "02 · Who it is for",
-        title: clip(customer, 56),
-        description: clip(ctx.plan?.targetMarket || ctx.ideaCard?.targetCustomer || `Designed for ${customer} in ${location}.`, 180),
+        title: customer.replace(/\s+/g, " ").trim(),
+        description: (ctx.plan?.targetMarket || ctx.ideaCard?.targetCustomer || `Designed for ${customer} in ${location}.`).replace(/\s+/g, " ").trim(),
         highlight: "Specific audience",
       },
       {
         badge: "03 · Why this business",
-        title: clip(ctx.plan?.advantage || ctx.brand?.mission || "Clear pricing and a simple next step", 56),
-        description: clip(
+        title: (ctx.plan?.advantage || ctx.brand?.mission || "Clear pricing and a simple next step").replace(/\s+/g, " ").trim(),
+        description: (
           ctx.brand?.story ||
             ctx.plan?.problem ||
-            `${name} keeps the process simple: see the offer, check a starting price, and reach out when you are ready.`,
-          180,
-        ),
+            `${name} keeps the process simple: see the offer, check a starting price, and reach out when you are ready.`
+        ).replace(/\s+/g, " ").trim(),
         highlight: "Honest and specific",
       },
     ],
@@ -1512,6 +1511,7 @@ export function downloadStandaloneSiteHtml(
 
 export function siteNeedsUpgrade(site: Partial<CreativeSiteData> | null | undefined): boolean {
   if (!site?.interactiveApp || !site.bentoFeatures) return true;
+  if (site.bentoFeatures.some((f) => /…$/.test(f.title || "") || /…$/.test(f.description || ""))) return true;
   if (site.testimonials?.some((t) => /jordan m|taylor r|alex k|verified customer/i.test(`${t.author} ${t.role}`))) return true;
   if (site.hero?.stats?.some((s) => /★|rating|4\.9/i.test(`${s.value} ${s.label}`))) return true;
   if (site.services?.some((s) => /starter launch pack|growth membership/i.test(s.title))) return true;

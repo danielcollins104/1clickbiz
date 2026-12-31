@@ -39,12 +39,45 @@ import {
 } from "../lib/ai-website-engine";
 import { orpc } from "../lib/api";
 
-export default function SitePage({ slug }: { slug: string }) {
+function hexToRgb(hex: string): [number, number, number] | null {
+  const h = hex.trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function relativeLuminance(hex: string): number | null {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return null;
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function contrastRatio(a: string, b: string): number {
+  const L1 = relativeLuminance(a);
+  const L2 = relativeLuminance(b);
+  if (L1 == null || L2 == null) return 1;
+  const [hi, lo] = L1 > L2 ? [L1, L2] : [L2, L1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Prefer the brand text color when it stays readable on this surface. */
+function readableOn(bg: string, preferred?: string): string {
+  if (preferred && contrastRatio(preferred, bg) >= 4.5) return preferred;
+  const lum = relativeLuminance(bg);
+  return lum != null && lum > 0.45 ? "#131313" : "#F8FAFC";
+}
+
+export default function SitePage({ slug, editor = false }: { slug: string; editor?: boolean }) {
   const qc = useQueryClient();
   const [, navigate] = useLocation();
   const search = useSearch();
   const params = new URLSearchParams(search);
   const isEmbed = params.get("embed") === "1";
+  const isEditor = editor || params.get("edit") === "1";
 
   const { data, isLoading, error } = useSite(slug);
   const { data: access } = useAccess();
@@ -53,7 +86,7 @@ export default function SitePage({ slug }: { slug: string }) {
   useGoogleFonts([data?.theme.headingFont, data?.theme.bodyFont, "Space Grotesk", "Plus Jakarta Sans"]);
 
   // Studio UI state
-  const [studioOpen, setStudioOpen] = useState(!isEmbed);
+  const [studioOpen, setStudioOpen] = useState(isEditor && !isEmbed);
   const [activeStudioTab, setActiveStudioTab] = useState<"create" | "iterate" | "publish">("create");
   const [brandNameInput, setBrandNameInput] = useState("");
   const [promptInput, setPromptInput] = useState("");
@@ -128,10 +161,14 @@ export default function SitePage({ slug }: { slug: string }) {
   const isBrutalist = vibeConfig.id === "neo-brutalist" || vibeConfig.id === "kinetic-pop";
   const brandPrimary = data.theme.primary || rawSite.theme?.primary || "";
   const darkPrimary = /^#(?:0|1)[0-9a-f]{5}$/i.test(brandPrimary);
+  const pageBg = data.theme.background || rawSite.theme?.background || vibeConfig.previewColors.bg;
+  const cardBg = isDarkVibe ? vibeConfig.previewColors.card : "#FFFFFF";
+  const preferredText = data.theme.text || rawSite.theme?.text || vibeConfig.previewColors.text;
   const pageColors = {
-    bg: data.theme.background || rawSite.theme?.background || vibeConfig.previewColors.bg,
-    card: isDarkVibe ? vibeConfig.previewColors.card : "#FFFFFF",
-    text: data.theme.text || rawSite.theme?.text || vibeConfig.previewColors.text,
+    bg: pageBg,
+    card: cardBg,
+    text: readableOn(pageBg, preferredText),
+    cardText: readableOn(cardBg, preferredText),
     primary: (!brandPrimary || darkPrimary
       ? data.theme.secondary || rawSite.theme?.secondary
       : brandPrimary) || vibeConfig.previewColors.primary,
@@ -255,7 +292,7 @@ export default function SitePage({ slug }: { slug: string }) {
       {/* =====================================================================
           FOUNDER GENERATIVE AI WEBSITE / WEB APP STUDIO DOCK
           ===================================================================== */}
-      {!isEmbed && (
+      {isEditor && !isEmbed && (
         <div className="border-b-[4px] border-ink bg-paper text-ink z-40 shadow-[0_6px_20px_rgba(0,0,0,0.15)]">
           {/* Top Studio Control Bar */}
           <div className="bg-ink text-paper px-4 py-2.5">
@@ -409,7 +446,7 @@ export default function SitePage({ slug }: { slug: string }) {
                         .map((item) => (
                           <div key={item.label} className="border-2 border-ink bg-paper px-3 py-2">
                             <p className="text-[10px] font-black uppercase tracking-wider text-muted">{item.label}</p>
-                            <p className="text-sm font-bold leading-snug line-clamp-2">{item.value}</p>
+                            <p className="text-sm font-bold leading-snug break-words">{item.value}</p>
                           </div>
                         ))}
                     </div>
@@ -901,7 +938,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   className={`p-3 ${
                     isBrutalist ? "border-2 border-black shadow-[2px_2px_0_#000]" : "rounded-xl border border-current/15"
                   }`}
-                  style={{ background: pageColors.card }}
+                  style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
                   <p className="text-xl md:text-2xl font-black" style={{ fontFamily: `"${data.theme.headingFont || "Space Grotesk"}", sans-serif` }}>
                     {st.value}
@@ -922,7 +959,7 @@ export default function SitePage({ slug }: { slug: string }) {
               }`}
               style={{
                 background: pageColors.card,
-                color: pageColors.text,
+                color: pageColors.cardText,
               }}
             >
               <div className="flex items-center justify-between gap-2 pb-4 border-b-2 border-current/15">
@@ -993,7 +1030,7 @@ export default function SitePage({ slug }: { slug: string }) {
                         }`}
                         style={{
                           background: active ? pageColors.primary : "transparent",
-                          color: active ? "#131313" : pageColors.text,
+                          color: active ? "#131313" : pageColors.cardText,
                         }}
                       >
                         {opt.badge && (
@@ -1067,7 +1104,7 @@ export default function SitePage({ slug }: { slug: string }) {
                       ? "border-[3px] border-black shadow-[6px_6px_0_#000]"
                       : "rounded-2xl border border-current/15 shadow-lg"
                   }`}
-                  style={{ background: pageColors.card }}
+                  style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
                   <div>
                     <span
@@ -1140,7 +1177,7 @@ export default function SitePage({ slug }: { slug: string }) {
                       }`}
                       style={{
                         background: isFeatured ? pageColors.primary : pageColors.card,
-                        color: isFeatured ? "#131313" : pageColors.text,
+                        color: isFeatured ? "#131313" : pageColors.cardText,
                       }}
                     >
                       <div>
@@ -1216,7 +1253,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   className={`p-6 ${
                     isBrutalist ? "border-2 border-black shadow-[4px_4px_0_#000]" : "rounded-2xl border border-current/15"
                   }`}
-                  style={{ background: pageColors.card }}
+                  style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
                   <span
                     className="grid h-12 w-12 place-items-center rounded-full text-lg font-black border-2 border-black"
@@ -1253,7 +1290,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   className={`p-6 ${
                     isBrutalist ? "border-2 border-black shadow-[4px_4px_0_#000]" : "rounded-2xl border border-current/15"
                   }`}
-                  style={{ background: pageColors.card }}
+                  style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
                   <h3
                     className="text-lg font-black"
@@ -1287,7 +1324,7 @@ export default function SitePage({ slug }: { slug: string }) {
                 <li
                   key={b}
                   className="flex items-center gap-3 p-3.5 border-2 border-current/20 font-bold text-sm sm:text-base"
-                  style={{ background: pageColors.card }}
+                  style={{ background: pageColors.card, color: pageColors.cardText }}
                 >
                   <span
                     className="grid h-6 w-6 shrink-0 place-items-center border border-black text-xs font-black"
@@ -1363,7 +1400,7 @@ export default function SitePage({ slug }: { slug: string }) {
               className={`p-6 md:p-8 ${
                 isBrutalist ? "border-[3px] border-black shadow-[8px_8px_0_#fde047]" : "rounded-2xl shadow-2xl"
               }`}
-              style={{ background: pageColors.card, color: pageColors.text }}
+              style={{ background: pageColors.card, color: pageColors.cardText }}
             >
               {sent ? (
                 <div className="py-10 text-center space-y-3">
@@ -1460,7 +1497,7 @@ export default function SitePage({ slug }: { slug: string }) {
             {rawSite.customDomain ? ` · ${rawSite.customDomain}` : ""}
           </span>
           <div className="flex items-center gap-4">
-            {!isEmbed && !studioOpen && (
+            {isEditor && !isEmbed && !studioOpen && (
               <button
                 type="button"
                 onClick={() => {

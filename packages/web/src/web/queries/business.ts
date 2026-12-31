@@ -1332,7 +1332,7 @@ export function useSite(slug: string) {
         console.warn(`[useSite] fetch failed for ${slug}, checking local businesses:`, err);
       }
       const list = getLocalBusinesses();
-      const found = list.find((b) => b.slug === slug) || list[0];
+      const found = list.find((b) => b.slug === slug);
       if (!found) return null;
       const colors = (found.assets["color-font-system"]?.content?.colors ?? []) as { role: string; hex: string }[];
       const getHex = (role: string, fallback: string) => colors.find((c) => c.role.toLowerCase() === role.toLowerCase())?.hex || fallback;
@@ -1376,7 +1376,7 @@ export function useSubmitLead() {
         // Local fallback
       }
       const list = getLocalBusinesses();
-      const found = list.find((b) => b.slug === input.slug) || list[0];
+      const found = list.find((b) => b.slug === input.slug);
       if (found) {
         const all = getLocalLeads();
         const nextId = all.reduce((m, l) => Math.max(m, l.id), 0) + 1;
