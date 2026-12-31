@@ -63,7 +63,7 @@ function Header() {
   const { count: wishlistCount, setOpen: setWishlistOpen, bump: wishlistBump } = useWishlist();
   const { notes, openNotebook, bump: notebookBump } = useNotebook();
   const { openQuickStart } = useQuickStart();
-  const { data: session, isPending } = useSession();
+  const { data: session } = useSession();
   const { user: firebaseUser, signOut: signOutFirebase } = useFirebase();
   const { data: adminStatus } = useAdminStatus();
   const [menu, setMenu] = useState(false);
@@ -148,18 +148,17 @@ function Header() {
             </div>
           )}
 
-          {!isPending &&
-            (session || firebaseUser ? (
-              <Link to="/dashboard" className="hidden sm:inline-flex btn btn-sm btn-yellow !px-2.5 whitespace-nowrap shrink-0">
+          {session || firebaseUser ? (
+              <Link to="/dashboard" className="hidden sm:inline-flex btn btn-sm btn-yellow !px-2.5 whitespace-nowrap shrink-0 min-w-[5.75rem]">
                 <LayoutDashboard className="h-4 w-4 shrink-0" strokeWidth={2.75} />
                 <span className="hidden md:inline text-xs">Dashboard</span>
               </Link>
             ) : (
-              <Link to="/login" className="hidden sm:inline-flex btn btn-sm btn-yellow !px-2.5 whitespace-nowrap shrink-0">
+              <Link to="/login" className="hidden sm:inline-flex btn btn-sm btn-yellow !px-2.5 whitespace-nowrap shrink-0 min-w-[5.75rem]">
                 <UserRound className="h-4 w-4 shrink-0" strokeWidth={2.75} />
                 <span className="hidden md:inline text-xs">Sign in</span>
               </Link>
-            ))}
+            )}
 
           {/* Slide-Out Founder Notebook Trigger */}
           <button
@@ -171,14 +170,15 @@ function Header() {
           >
             <BookOpen className="h-4 w-4 shrink-0" strokeWidth={2.75} />
             <span className="hidden xl:inline text-xs">Notebook</span>
-            {notes.length > 0 && (
-              <span
-                key={notebookBump}
-                className="pop grid h-5 min-w-5 place-items-center bg-mint text-ink border border-ink px-1 text-[11px] font-black"
-              >
-                {notes.length}
-              </span>
-            )}
+            <span
+              key={notebookBump}
+              className={`grid h-5 min-w-5 place-items-center border px-1 text-[11px] font-black ${
+                notes.length > 0 ? "pop bg-mint text-ink border-ink" : "border-transparent text-transparent"
+              }`}
+              aria-hidden={notes.length === 0}
+            >
+              {notes.length > 0 ? notes.length : 0}
+            </span>
           </button>
 
           <button
@@ -709,7 +709,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [location]);
 
   // Generated customer sites render without the store chrome.
-  if (location.startsWith("/sites/")) return <>{children}</>;
+  if (location.startsWith("/sites/") || location.startsWith("/studio/")) return <>{children}</>;
   return (
     <div className="min-h-screen overflow-x-clip">
       <Header />

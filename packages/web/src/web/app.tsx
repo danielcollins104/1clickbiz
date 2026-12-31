@@ -80,6 +80,7 @@ function App() {
             </Route>
             <Route path="/advisor" component={AdvisorPage} />
             <Route path="/sites/:slug">{(params) => <SitePage key={params.slug} slug={params.slug} />}</Route>
+            <Route path="/studio/:slug">{(params) => <SitePage key={`studio-${params.slug}`} slug={params.slug} editor />}</Route>
             <Route component={NotFound} />
           </Switch>
         </Suspense>

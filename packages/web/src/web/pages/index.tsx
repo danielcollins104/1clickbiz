@@ -75,8 +75,8 @@ function Hero() {
       {/* headline */}
       <div className="relative z-10 mx-auto max-w-[1400px] px-4 pt-6 pb-2 md:px-8 md:pt-8">
         <h1 className="display text-center text-[12vw] leading-[0.95] xl:text-[180px]">
-          <span className="rise inline-block" style={{ animationDelay: "0.05s" }}>Launch</span>{" "}
-          <span className="rise inline-block" style={{ animationDelay: "0.15s" }}>it</span>
+          <span className="inline-block">Launch</span>{" "}
+          <span className="inline-block">it</span>
         </h1>
       </div>
 
@@ -99,15 +99,15 @@ function Hero() {
               alt="Founder holding a laptop"
               fetchPriority="high"
               decoding="async"
-              className="rise h-full w-auto max-w-full lg:max-w-none object-contain"
-              style={{ animationDelay: "0.35s" }}
+              width={580}
+              height={580}
+              className="h-full w-auto max-w-full lg:max-w-none object-contain"
             />
           </div>
 
           {/* Left Copy Card */}
           <div
-            className="rise relative z-30 mt-3 sm:mt-4 lg:mt-0 lg:absolute lg:bottom-10 lg:left-8 lg:max-w-[400px] xl:max-w-md"
-            style={{ animationDelay: "0.55s" }}
+            className="relative z-30 mt-3 sm:mt-4 lg:mt-0 lg:absolute lg:bottom-10 lg:left-8 lg:max-w-[400px] xl:max-w-md"
           >
             <div className="b3 hard bg-paper p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -152,8 +152,7 @@ function Hero() {
           {booking && (
             <Link
               to={`/product/${booking.slug}`}
-              className="rise absolute left-8 top-6 z-30 hidden w-48 no-underline xl:block"
-              style={{ animationDelay: "0.7s" }}
+              className="absolute left-8 top-6 z-30 hidden w-48 no-underline xl:block"
             >
               <div className="b3 hard rotate-[-3deg] bg-paper p-2.5 transition-transform hover:rotate-0">
                 <ProductArt tone={booking.tone} icon={booking.icon} num={booking.num} size="sm" className="aspect-[4/3] w-full" />
@@ -168,8 +167,7 @@ function Hero() {
             <button
               type="button"
               onClick={handleSubscribeAllAccess}
-              className="rise relative z-30 mt-4 w-full sm:w-auto lg:mt-0 lg:absolute lg:bottom-14 lg:right-8 lg:w-64 text-left no-underline cursor-pointer"
-              style={{ animationDelay: "0.85s" }}
+              className="relative z-30 mt-4 w-full sm:w-auto lg:mt-0 lg:absolute lg:bottom-14 lg:right-8 lg:w-64 text-left no-underline cursor-pointer"
             >
               <div className="b3 hard lg:rotate-[2deg] bg-ink p-4 text-sun transition-transform hover:rotate-0">
                 <p className="text-xs font-extrabold uppercase tracking-widest text-mint">Most Popular Plan</p>

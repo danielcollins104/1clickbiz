@@ -1045,12 +1045,12 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
             <Download className="h-4 w-4" strokeWidth={2.5} /> Export HTML5 Web App
           </button>
           <a
-            href={`/sites/${activeSlug}`}
+            href={`/studio/${activeSlug}`}
             target="_blank"
             rel="noreferrer"
             className="btn btn-sm btn-yellow font-black"
           >
-            <ExternalLink className="h-4 w-4" strokeWidth={3} /> Open Full Live Site &amp; Studio ↗
+            <ExternalLink className="h-4 w-4" strokeWidth={3} /> Open Website Studio ↗
           </a>
         </div>
       </div>
