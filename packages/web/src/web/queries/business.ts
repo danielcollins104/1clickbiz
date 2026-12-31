@@ -1360,6 +1360,7 @@ export function useSite(slug: string) {
           headingFont: found.assets["color-font-system"]?.content?.headingFont || "Space Grotesk",
           bodyFont: found.assets["color-font-system"]?.content?.bodyFont || "Plus Jakarta Sans",
         },
+        owned: false,
       };
     },
   });

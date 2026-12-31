@@ -264,7 +264,7 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
     qc.invalidateQueries({ queryKey: orpc.sites.key() });
     qc.invalidateQueries({ queryKey: orpc.businesses.key() });
     if (saved && saved.slug !== slug) {
-      navigate(`/sites/${saved.slug}`);
+      navigate(isEditor ? `/studio/${saved.slug}` : `/sites/${saved.slug}`);
     }
     flashBanner(
       customDomainInput.trim()
@@ -1515,6 +1515,14 @@ export default function SitePage({ slug, editor = false }: { slug: string; edito
           </div>
         </footer>
       </div>
+      {!isEditor && !isEmbed && data.owned ? (
+        <a
+          href={`/studio/${data.slug}`}
+          className="fixed bottom-4 right-4 z-50 inline-flex min-h-11 items-center rounded-full border border-black/20 bg-white/95 px-3.5 py-2 text-xs font-black uppercase tracking-wide text-[#131313] shadow-md no-underline"
+        >
+          Edit site
+        </a>
+      ) : null}
     </div>
   );
 }

@@ -362,7 +362,7 @@ export function Onboarding({
                 ) : i === 4 ? (
                   siteReady && slug ? (
                     <a
-                      href={`/sites/${slug}`}
+                      href={`/studio/${slug}`}
                       target="_blank"
                       rel="noreferrer"
                       className="btn btn-sm btn-yellow text-xs font-black"
@@ -372,7 +372,7 @@ export function Onboarding({
                     </a>
                   ) : (
                     <Link
-                      to={`/dashboard/website-generator${bizId ? `?b=${bizId}` : ""}`}
+                      to={slug ? `/studio/${slug}` : `/dashboard/website-generator${bizId ? `?b=${bizId}` : ""}`}
                       className="btn btn-sm btn-yellow text-xs font-black"
                     >
                       Open Website Builder →

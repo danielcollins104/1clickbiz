@@ -574,7 +574,7 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <a
-                  href={`/sites/${data.business.slug}`}
+                  href={`/studio/${data.business.slug}`}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-3 text-xs font-black underline text-ink inline-flex items-center gap-1"

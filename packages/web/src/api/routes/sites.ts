@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq } from "drizzle-orm";
 import { base } from "../__core/app";
-import { authed } from "../middleware/auth";
+import { authed, withUser } from "../middleware/auth";
 import { db } from "../database";
 import { assets, businesses, leads } from "../database/schema";
 import { signImages } from "../lib/s3";
@@ -29,7 +29,7 @@ function limited(key: string) {
 
 export const sites = {
   /** Public: everything needed to render /sites/:slug. */
-  get: base.input(z.object({ slug: z.string() })).handler(async ({ input }) => {
+  get: withUser.input(z.object({ slug: z.string() })).handler(async ({ input, context }) => {
     if (input.slug === DEMO_SITE_SLUG) await ensureDemoSite();
     const biz = await db.query.businesses.findFirst({ where: eq(businesses.slug, input.slug) });
     if (!biz) throw new ORPCError("NOT_FOUND", { message: "Site not found" });
@@ -72,6 +72,7 @@ export const sites = {
       theme,
       logo: chosenLogo ? await signImages(chosenLogo) : null,
       site: await signImages(map["website-generator"]),
+      owned: !!context.user && biz.userId === context.user.id,
     };
   }),
 
