@@ -460,7 +460,7 @@ function CartDrawer() {
           <div className="flex flex-1 flex-col justify-between p-5 sm:p-6 overflow-y-auto">
             <div className="b3 hard bg-ink p-5 text-sun">
               <span className="border border-ink bg-mint px-2.5 py-0.5 text-xs font-black uppercase text-ink">
-                Most Popular · Save $115/mo
+                Most Popular · Pay once
               </span>
               <h3 className="display mt-3 text-2xl sm:text-3xl text-sun">
                 Launch Pass
@@ -474,9 +474,9 @@ function CartDrawer() {
               </div>
               <ul className="mt-4 space-y-2 text-xs font-bold text-cream">
                 <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> Full exports, grants, ads, and publishing</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> 500 AI generations every month</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> Free hosted live website &amp; CRM</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> 14-Day 100% Money-Back Guarantee</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> 200 AI generations</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> 30 days of hosting &amp; CRM</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-mint shrink-0" strokeWidth={3} /> If your site doesn't go live, you get your $49 back.</li>
               </ul>
               <button
                 type="button"
@@ -516,10 +516,10 @@ function CartDrawer() {
                   <span className="flex items-center gap-1.5 text-xs font-black uppercase text-ink">
                     <Zap className="h-4 w-4 fill-ink" /> All-Access Upgrade
                   </span>
-                  <span className="bg-mint text-ink text-xs font-black px-1.5 py-0.5 border border-ink">Save $115/mo</span>
+                  <span className="bg-mint text-ink text-xs font-black px-1.5 py-0.5 border border-ink">Save $115</span>
                 </div>
                 <p className="mt-1 text-xs font-extrabold text-ink leading-snug">
-                  Add <strong>{money(diffToBundle)}/mo</strong> more to unlock all 13 Phase 1 engines and 500 AI generations/mo.
+                  Add <strong>{money(diffToBundle)}</strong> more to unlock Launch Pass, all 13 Phase 1 engines, and 200 AI generations.
                 </p>
                 <button
                   type="button"
@@ -529,7 +529,7 @@ function CartDrawer() {
                   }}
                   className="btn btn-sm btn-yellow mt-2.5 w-full text-xs font-black shadow-[2px_2px_0px_#000] cursor-pointer"
                 >
-                  Switch to All-Access Pass ({money(bundle.price)}/mo)
+                  Switch to Launch Pass ({money(bundle.price)} once)
                 </button>
               </div>
             )}
@@ -541,11 +541,11 @@ function CartDrawer() {
                     <Sparkles className="h-4 w-4 fill-ink" /> Instant Savings Alert
                   </span>
                   <span className="bg-ink text-sun text-xs font-black px-1.5 py-0.5 border border-ink">
-                    Save {money(subtotal - bundle.price)}/mo
+                    Save {money(subtotal - bundle.price)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs font-extrabold leading-snug">
-                  You selected {money(subtotal)}/mo in single tools. Switch to the All-Access Subscription to get <strong>all 13 tools and save {money(subtotal - bundle.price)}/mo</strong>!
+                  You selected {money(subtotal)} in single tools. Switch to Launch Pass to get <strong>all 13 tools and save {money(subtotal - bundle.price)}</strong>!
                 </p>
                 <button
                   type="button"
@@ -555,7 +555,7 @@ function CartDrawer() {
                   }}
                   className="btn btn-sm bg-ink text-sun mt-2.5 w-full text-xs font-black shadow-[2px_2px_0px_#000] cursor-pointer"
                 >
-                  Switch to All-Access ({money(bundle.price)}/mo) &amp; Save
+                  Switch to Launch Pass ({money(bundle.price)} once) &amp; Save
                 </button>
               </div>
             )}
@@ -571,11 +571,11 @@ function CartDrawer() {
                         <Trash2 className="h-4 w-4" strokeWidth={2.75} />
                       </button>
                     </div>
-                    <p className="text-xs font-extrabold uppercase tracking-wide">Monthly subscription</p>
+                    <p className="text-xs font-extrabold uppercase tracking-wide">{l.slug === "launch-pass" ? "One-time Launch Pass" : l.slug === "keep-it-live-annual" ? "Annual hosting" : l.slug === "keep-it-live" ? "Monthly hosting" : "Launch Pass"}</p>
                     <div className="mt-auto flex items-center justify-end pt-2">
                       <span className="display text-lg">
                         {money(l.price)}
-                        <span className="font-sans text-xs normal-case">/mo</span>
+                        <span className="font-sans text-xs normal-case">{l.slug === "launch-pass" ? " once" : l.slug === "keep-it-live-annual" ? "/yr" : l.slug === "keep-it-live" ? "/mo" : ""}</span>
                       </span>
                     </div>
                   </div>
@@ -602,7 +602,7 @@ function CartDrawer() {
                         </div>
                         <div className="min-w-0">
                           <p className="display text-xs truncate">{p.name}</p>
-                          <p className="text-[10px] font-bold text-muted">{money(p.price)}/mo</p>
+                          <p className="text-[10px] font-bold text-muted">{p.category === "Bundle" ? (p.billing === "one_time" ? `${money(p.price)} once` : p.billing === "year" ? `${money(p.price)}/yr` : `${money(p.price)}/mo`) : "In Launch Pass"}</p>
                         </div>
                       </div>
                       <button
@@ -620,10 +620,10 @@ function CartDrawer() {
 
             <div className="border-t-[3px] border-ink bg-cream p-5">
               <div className="flex items-baseline justify-between">
-                <span className="font-extrabold uppercase">Monthly Plan</span>
-                <span className="display text-3xl">{money(subtotal)}<span className="font-sans text-sm normal-case">/mo</span></span>
+                <span className="font-extrabold uppercase">{lines.some((l) => l.slug === "launch-pass") ? "Due once" : "Plan total"}</span>
+                <span className="display text-3xl">{money(subtotal)}<span className="font-sans text-sm normal-case">{lines.some((l) => l.slug === "launch-pass") ? " once" : lines.some((l) => l.slug === "keep-it-live-annual") ? "/yr" : "/mo"}</span></span>
               </div>
-              <p className="mt-1 text-xs font-semibold text-muted">Billed monthly through Stripe · Cancel anytime in 1 click.</p>
+              <p className="mt-1 text-xs font-semibold text-muted">{lines.some((l) => l.slug === "launch-pass") ? "Launch Pass is $49 once and does not auto-renew." : "Keep It Live is optional after Launch Pass."}</p>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -681,6 +681,7 @@ function Footer() {
             <li><Link to="/dashboard" className="no-underline hover:underline">Your dashboard</Link></li>
             <li><Link to="/account" className="no-underline hover:underline">Billing &amp; subscription</Link></li>
             <li>Launch Pass is one-time · Keep It Live is optional</li>
+            <li>If your site doesn't go live, you get your $49 back.</li>
             <li><Link to="/terms" className="no-underline hover:underline">Terms</Link></li>
             <li><Link to="/privacy" className="no-underline hover:underline">Privacy</Link></li>
             <li><Link to="/refunds" className="no-underline hover:underline">Refund policy</Link></li>

@@ -21,11 +21,11 @@ const documents: Record<
       ],
       [
         "Subscriptions and billing",
-        "Launch Pass is a one-time $49 purchase and does not renew. Keep It Live is an optional recurring plan at $19/month or $15/month billed annually. Prices are in US dollars; any applicable tax is shown before payment. Keep It Live renews until cancelled. Cancel Keep It Live in Manage billing; access continues through the paid period. Launch Pass never converts into Keep It Live on Day 31.",
+        "Launch Pass is a one-time $49 purchase and does not renew. It includes 30 days of hosting. Keep It Live is an optional recurring plan at $19/month or $15/month billed annually. Prices are in US dollars; any applicable tax is shown before payment. Keep It Live renews until cancelled. Cancel Keep It Live in Manage billing; access continues through the paid period. Launch Pass never converts into Keep It Live on Day 31. If your site doesn't go live, you get your $49 back.",
       ],
       [
         "AI generations and limits",
-        "Launch Pass includes a one-time generation allowance for the launch pack. Keep It Live includes monthly generations for refreshes. A successful tool run or advisor reply uses one generation. Failed tool generations do not consume a generation. Unused Keep It Live generations do not roll over unless expressly stated. AI services may occasionally be unavailable.",
+        "Launch Pass includes 200 AI generations for the launch pack. Keep It Live includes 200 AI generations per month for refreshes. A successful tool run or advisor reply uses one generation. Failed tool generations do not consume a generation. Unused Keep It Live generations do not roll over unless expressly stated. AI services may occasionally be unavailable.",
       ],
       [
         "AI is not professional advice",
@@ -89,11 +89,11 @@ const documents: Record<
   },
   refunds: {
     title: "Refund policy.",
-    intro: "14-day money-back guarantee on Launch Pass and Keep It Live.",
+    intro: "If your site doesn't go live, you get your $49 back.",
     sections: [
       [
-        "14-day money-back guarantee",
-        "If you are not satisfied, contact support within 14 days of purchase for a full refund of that Launch Pass or Keep It Live charge. This guarantee sits alongside any mandatory consumer rights.",
+        "If your site doesn't go live, you get your $49 back.",
+        "If your site doesn't go live, you get your $49 back. Contact support with your account email and payment date. This promise sits alongside any mandatory consumer rights.",
       ],
       [
         "Cancel Keep It Live before renewal",

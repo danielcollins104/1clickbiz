@@ -132,7 +132,7 @@ export default function CartPage() {
                 )}
               </button>
               <ul className="space-y-1.5 pt-2 text-sm font-bold">
-                <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" strokeWidth={3} /> 14-day money-back guarantee</li>
+                <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" strokeWidth={3} /> If your site doesn't go live, you get your $49 back.</li>
                 <li className="flex items-center gap-2"><Check className="h-4 w-4" strokeWidth={3} /> Paid tools unlock only after payment is verified</li>
                 {product.slug === KEEP_IT_LIVE_SLUG || product.slug === KEEP_IT_LIVE_ANNUAL_SLUG ? (
                   <li className="flex items-center gap-2"><Check className="h-4 w-4" strokeWidth={3} /> Keep It Live is optional and cancellable</li>

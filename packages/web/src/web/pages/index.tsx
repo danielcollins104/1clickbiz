@@ -55,7 +55,7 @@ function Hero() {
             <ArrowRight className="h-3.5 w-3.5 hidden sm:inline" strokeWidth={3} />
             <Link to="/sites/mouth-off" className="flex items-center gap-1.5 no-underline text-ink hover:underline">
               <span className="grid h-5 w-5 place-items-center bg-sun border border-ink text-[10px]">3</span>
-              Share Your Free Live Site &amp; Collect Leads
+              Preview Your Site &amp; Collect Leads
             </Link>
           </div>
           <div className="hidden lg:flex items-center gap-4">
@@ -214,7 +214,7 @@ function StartHereRoadmap() {
       num: "STEP 2",
       title: "Preview Your Plan, Brand & Website",
       desc: "Your answers automatically build your 5-year plan, company name, brand voice, logo, and ad copy. Approve your favorites, then go to Step 3 ➔",
-      nextHint: "Leads to Step 3: Launch Your Free Live Website ➔",
+      nextHint: "Leads to Step 3: Preview, then publish with Launch Pass ➔",
       actionLabel: "Open Step 2 Dashboard →",
       to: "/dashboard",
       badge: "Automated Pipeline",
@@ -228,7 +228,7 @@ function StartHereRoadmap() {
       nextHint: "Leads to Step 4: Collect Customers & Earn Income! ➔",
       actionLabel: "Open Live Website Studio ↗",
       to: "/sites/mouth-off",
-      badge: "Free Hosting + SSL",
+      badge: "30 days hosting with Launch Pass",
       bg: "bg-paper",
       icon: Globe,
     },

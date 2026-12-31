@@ -1011,7 +1011,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
     setHostingNotice(
       cleanDomain
         ? `✓ Live at /sites/${finalSlug} and bound to custom domain ${cleanDomain}!`
-        : `✓ Your free live website is now hosted at ${window.location.origin}/sites/${finalSlug}`,
+        : `✓ Your website is now at ${window.location.origin}/sites/${finalSlug}`,
     );
   };
 
@@ -1022,10 +1022,10 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="bg-mint text-ink px-2 py-0.5 text-[10px] font-black uppercase">
-              FREE LIVE HOSTING ACTIVE
+              WEBSITE PREVIEW
             </span>
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-sun/80">
-              Open your free live website today
+              Build and preview your site free
             </p>
           </div>
           <p className="mt-1.5 truncate font-mono text-lg font-bold">{url}</p>
@@ -1340,7 +1340,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
                   🎉 Happy with your website &amp; interactive calculator below? You’re ready for Step 3!
                 </p>
                 <p className="text-xs font-bold text-ink/75">
-                  Click the button on the right to move to Step 3, claim your free live URL, and open your doors for income!
+                  Click the button on the right to move to Step 3, preview your site, and publish with Launch Pass!
                 </p>
               </div>
               <button
@@ -1370,17 +1370,17 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
                 Keep going — you are 1 click away from owning a real, live income stream!
               </p>
               <p className="text-xs sm:text-sm font-bold text-ink/85 leading-relaxed">
-                Most people only talk about starting a business—you actually built yours! Lock in your free hosted web address (or custom domain) below, share your link with your first customers, and start bringing real business income into your life today!
+                Most people only talk about starting a business—you actually built yours! Lock in your hosted web address below, share your link with your first customers, and start bringing real business income into your life today! Launch Pass includes 30 days of hosting.
               </p>
             </div>
             <div className="grid gap-6 lg:grid-cols-12">
             <form onSubmit={handleSaveHosting} className="lg:col-span-8 grid gap-4 sm:grid-cols-2">
               <div className="bg-cream border-2 border-ink p-4">
                 <span className="inline-block bg-mint text-ink px-2 py-0.5 border border-ink text-[10px] font-black uppercase mb-2">
-                  Option A · Hosted Free on Our Site
+                  Option A · Hosted on Our Site
                 </span>
                 <label className="block text-xs font-black uppercase mb-1">
-                  Your Free Hosted Path (/sites/your-slug)
+                  Your hosted path (/sites/your-slug)
                 </label>
                 <div className="flex items-center border-2 border-ink bg-white px-2.5 py-2 font-mono text-xs">
                   <span className="text-muted select-none">/sites/</span>
@@ -1396,7 +1396,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
 
               <div className="bg-cream border-2 border-ink p-4">
                 <span className="inline-block bg-sun text-ink px-2 py-0.5 border border-ink text-[10px] font-black uppercase mb-2">
-                  Option B · Connect Custom Domain Free
+                  Option B · Connect Custom Domain
                 </span>
                 <label className="block text-xs font-black uppercase mb-1">
                   Your Custom Domain Name
@@ -1412,7 +1412,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
 
               <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
                 <button type="submit" className="btn btn-yellow font-black cursor-pointer">
-                  <Rocket className="h-4 w-4" /> Save &amp; Publish Free Hosting Settings
+                  <Rocket className="h-4 w-4" /> Save &amp; Publish Hosting Settings
                 </button>
                 {hostingNotice && (
                   <span className="text-xs font-black text-emerald-800 bg-mint/40 px-3 py-1.5 border border-ink">
@@ -1425,7 +1425,7 @@ export function WebsiteViewer({ content: initialContent, bizId, bizSlug: initial
             <div className="lg:col-span-4 bg-ink text-sun p-5 border-2 border-ink flex flex-col justify-between">
               <div>
                 <span className="inline-block bg-mint text-ink px-2 py-0.5 text-[10px] font-black uppercase mb-2">
-                  Option C · Host Anywhere Else Free
+                  Option C · Export HTML
                 </span>
                 <h3 className="display text-xl">Download Standalone Web App</h3>
                 <p className="text-xs font-semibold text-cream/80 mt-1 leading-relaxed">

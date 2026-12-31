@@ -84,15 +84,15 @@ const NICHE_MODELS = [
 const AUTOMATED_FAQS = [
   {
     q: "Do I need to wait for Daniel or anyone on the team to set up my account?",
-    a: "No! This entire funnel and onboarding pipeline is 100% automated. The second you click Start All-Access, your 13 AI engines, Solomon™ Advisor, Slide-Out Founder Notebook, and free live website hosting are unlocked and provisioned automatically.",
+    a: "No! This entire funnel and onboarding pipeline is 100% automated. You can build and preview your site free. Launch Pass ($49 one-time) unlocks your 13 AI engines, Solomon™ Advisor, Slide-Out Founder Notebook, and 30 days of hosting.",
   },
   {
     q: "Do I need coding, design, or prior business experience?",
     a: "Zero experience required. You simply answer 8 plain-English questions (or pick a preset above), approve the facets of your business idea card with a checkmark, and our 13 connected engines write your plan, design your logo, and publish your live website automatically.",
   },
   {
-    q: "Is live website & interactive web app hosting really free?",
-    a: "Yes! Every business you launch includes free instant hosting at /sites/your-name plus free custom domain DNS + SSL support—saving you $29 to $99/month in separate web hosting fees forever.",
+    q: "How does website hosting work?",
+    a: "Build and preview your site free. Launch Pass is $49 one-time and includes 30 days of hosting at /sites/your-name. After those 30 days, Keep It Live is optional at $19/month, or $15/month billed annually.",
   },
   {
     q: "What if I want to change something the AI generated?",
@@ -100,7 +100,7 @@ const AUTOMATED_FAQS = [
   },
   {
     q: "What if it's not a fit for me?",
-    a: "You are protected by Daniel Collins's 14-Day 100% Money-Back Guarantee, and you can cancel your subscription in 1 click from your Account page at any time—no calls or emails needed.",
+    a: "If your site doesn't go live, you get your $49 back. Keep It Live is optional after the included 30 days and can be cancelled from your Account page.",
   },
 ];
 
@@ -175,7 +175,7 @@ export default function SalesFunnelPage() {
       `• Chosen Model: ${selectedNiche.label} — "${selectedNiche.pitch}"`,
       `• Math to Freedom: Only ${clientsNeededPerMonth} clients/mo (~${clientsNeededPerWeek}/week) at $${selectedNiche.avgClientValue} avg package.`,
       `• Time Commitment: ${quiz.hoursPerWeek} hrs/week`,
-      `• Next Step: Activate All-Access 13 AI Engines -> Approve Idea Card Facets -> Publish Free Live Website.`,
+      `• Next Step: Preview free -> Get Launch Pass ($49 once) -> Publish with 30 days of hosting.`,
     ].join("\n");
 
     addNote(content, {
@@ -290,7 +290,7 @@ export default function SalesFunnelPage() {
               <p className="text-base sm:text-lg font-bold text-cream/90 max-w-2xl leading-relaxed">
                 Answer 3 quick questions in our automated funnel below. Watch our{" "}
                 <strong className="text-sun">13 connected AI engines</strong> validate your idea card facets, build your 5-year business plan, design your brand &amp; logo, publish your{" "}
-                <strong className="text-mint">free live website &amp; interactive web app</strong>, and pair you with{" "}
+                <strong className="text-mint">website preview &amp; interactive web app</strong>, and pair you with{" "}
                 <strong className="text-sun">Solomon™ Sovereign AI Advisor</strong>—automatically, 24/7, with zero waiting!
               </p>
 
@@ -299,7 +299,7 @@ export default function SalesFunnelPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
                 {[
                   "✓ 13 Connected AI Engines",
-                  "✓ Free Custom Domain Hosting",
+                  "✓ 30 Days Hosting with Launch Pass",
                   "✓ Per-Facet ✓ Idea Card Control",
                   "✓ Solomon™ Sovereign AI",
                   "✓ Slide-Out Founder Notebook",
@@ -333,13 +333,13 @@ export default function SalesFunnelPage() {
                   <span>
                     {isCheckingOut
                       ? "Activating Workspace…"
-                      : `Instant All-Access Pass (${money(displayPrice(bundle.price))}/mo) →`}
+                      : `Instant Launch Pass (${money(displayPrice(bundle.price))} once) →`}
                   </span>
                 </button>
               </div>
 
               <p className="text-xs font-extrabold uppercase tracking-wider text-cream/75">
-                🔒 Instant Unattended Provisioning • 14-Day 100% Money-Back Guarantee • Cancel in 1 Click Anytime
+                🔒 Instant Unattended Provisioning • If your site doesn't go live, you get your $49 back.
               </p>
             </div>
 
@@ -662,7 +662,7 @@ export default function SalesFunnelPage() {
                       <span className="text-mint underline">
                         {clientsNeededPerWeek} customers a week
                       </span>{" "}
-                      with your free live website &amp; done-for-you ad campaigns hits your{" "}
+                      with your website preview &amp; done-for-you ad campaigns hits your{" "}
                       <strong>${quiz.incomeGoal.toLocaleString()}/month</strong> freedom goal!
                     </p>
                   </div>
@@ -756,14 +756,14 @@ export default function SalesFunnelPage() {
                         Engines #07–#09 · Live Site &amp; Ads
                       </span>
                       <span className="text-[11px] font-black text-emerald-800">
-                        $0/mo Hosting
+                        Preview free
                       </span>
                     </div>
                     <h4 className="display text-2xl mt-3">
-                      Free Live Website &amp; Web App Studio
+                      Website Preview &amp; Web App Studio
                     </h4>
                     <p className="text-xs font-bold text-ink/80 mt-1">
-                      Hosted immediately at <code>/sites/your-brand</code> or your own custom domain with interactive calculators &amp; lead forms.
+                      Preview free, then Launch Pass includes 30 days of hosting at <code>/sites/your-brand</code> with interactive calculators &amp; lead forms.
                     </p>
                     <ul className="mt-3 space-y-1.5 text-xs font-bold">
                       <li className="flex items-center gap-1.5">
@@ -862,13 +862,13 @@ export default function SalesFunnelPage() {
                   </h3>
                   <p className="text-sm font-bold text-cream/90">
                     Hiring agencies and subscribing to disconnected tools costs over{" "}
-                    <span className="line-through text-mint">$15,400+</span>. Your All-Access Pass unlocks everything below automatically:
+                    <span className="line-through text-mint">$15,400+</span>. Launch Pass unlocks everything below automatically:
                   </p>
 
                   <div className="space-y-2.5 pt-2">
                     {[
-                      ["13 Connected Phase-1 AI Launch Engines (500 AI Gens/mo)", "$292/mo Value"],
-                      ["Generative AI Live Website & Web App Builder + Free Custom Domain Hosting", "$99/mo Value"],
+                      ["13 Connected Phase-1 AI Launch Engines (200 AI generations)", "$292/mo Value"],
+                      ["Generative AI Live Website & Web App Builder + 30 days of hosting", "$99/mo Value"],
                       ["Per-Facet Idea Card Approval & Unlimited Simple Iteration", "$49/mo Value"],
                       ["Solomon™ Sovereign AI Advisor + Slide-Out Founder Notebook", "$97/mo Value"],
                       ["First $1,000 Income Playbook + Customer CRM + Grant Finder", "$149/mo Value"],
@@ -935,11 +935,11 @@ export default function SalesFunnelPage() {
                         </p>
                         <p className="display text-4xl sm:text-5xl mt-1">
                           {money(displayPrice(bundle.price))}
-                          <span className="text-sm font-sans font-bold">/mo</span>
+                          <span className="text-sm font-sans font-bold"> once</span>
                         </p>
                       </div>
                       <span className="bg-mint border-2 border-ink px-2.5 py-1 text-xs font-black uppercase">
-                        Save {money(separateTotal - bundle.price)}/mo
+                        Save {money(separateTotal - bundle.price)}
                       </span>
                     </div>
 
@@ -1015,30 +1015,21 @@ export default function SalesFunnelPage() {
                   {/* Billing Cycle Selector */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-ink bg-cream p-4">
                     <div>
-                      <p className="text-xs font-black uppercase">Choose Billing Preference:</p>
+                      <p className="text-xs font-black uppercase">Launch Pass is one-time</p>
                       <p className="text-xs font-bold text-muted">
-                        Switch to Annual to save 20% ($240/yr instant savings)
+                        $49 once, including 30 days of hosting. Keep It Live is optional after that.
                       </p>
                     </div>
                     <div className="flex items-center border-2 border-ink bg-paper p-1">
-                      <button
-                        type="button"
-                        onClick={() => setQuiz((q) => ({ ...q, billingCycle: "monthly" }))}
-                        className={`px-3 py-1.5 text-xs font-black uppercase cursor-pointer ${
-                          quiz.billingCycle === "monthly" ? "bg-ink text-sun" : "text-ink"
-                        }`}
+                      <span className="px-3 py-1.5 text-xs font-black uppercase bg-ink text-sun">
+                        {money(bundle.price)} once
+                      </span>
+                      <a
+                        href="/pricing"
+                        className="px-3 py-1.5 text-xs font-black uppercase text-ink no-underline"
                       >
-                        Monthly ({money(bundle.price)}/mo)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setQuiz((q) => ({ ...q, billingCycle: "annual" }))}
-                        className={`px-3 py-1.5 text-xs font-black uppercase cursor-pointer ${
-                          quiz.billingCycle === "annual" ? "bg-ink text-sun" : "text-ink"
-                        }`}
-                      >
-                        Keep It Live annual is on Pricing
-                      </button>
+                        Keep It Live on Pricing
+                      </a>
                     </div>
                   </div>
 
@@ -1062,7 +1053,7 @@ export default function SalesFunnelPage() {
                     </div>
 
                     <h4 className="display text-3xl text-sun mt-3">
-                      Phase 1 — All-Access Launch Pass
+                      Phase 1 — Launch Pass
                     </h4>
                     <p className="text-xs font-bold text-cream/85 mt-1">
                       Configured for: <strong className="text-mint">{selectedNiche.label}</strong> (${quiz.incomeGoal.toLocaleString()}/mo target)
@@ -1074,7 +1065,7 @@ export default function SalesFunnelPage() {
                         <span className="text-mint">Included</span>
                       </li>
                       <li className="flex items-center justify-between">
-                        <span>✓ Free Live Website &amp; Custom Domain Studio</span>
+                        <span>✓ Website preview + 30 days of hosting</span>
                         <span className="text-mint">Included</span>
                       </li>
                       <li className="flex items-center justify-between">
@@ -1109,7 +1100,7 @@ export default function SalesFunnelPage() {
                           to="/dashboard"
                           className="btn btn-yellow w-full border-sun text-ink font-black"
                         >
-                          <Check className="h-5 w-5" /> You Own All-Access · Open Dashboard →
+                          <Check className="h-5 w-5" /> You Own Launch Pass · Open Dashboard →
                         </Link>
                       ) : (
                         <button
@@ -1145,7 +1136,7 @@ export default function SalesFunnelPage() {
                       </span>
                       <span>·</span>
                       <span className="flex items-center gap-1">
-                        <ShieldCheck className="h-3 w-3 text-mint" /> 14-Day Refund Guarantee
+                        <ShieldCheck className="h-3 w-3 text-mint" /> If your site doesn't go live, you get your $49 back.
                       </span>
                     </div>
                   </div>
@@ -1228,7 +1219,7 @@ export default function SalesFunnelPage() {
                   Hi, I'm <strong>Daniel Collins</strong>. I saw too many smart, driven people stuck working for someone else because launching a business felt like a maze of expensive web developers, branding agencies, and disconnected AI tools.
                 </p>
                 <p className="text-sm sm:text-base font-semibold text-ink/90 leading-relaxed">
-                  That's why I engineered <strong>1 Click Business</strong> to run 100% automatically for you. From per-facet checkmark approval on your idea cards, to our generative AI live website &amp; web app studio with free custom domain hosting, to <strong>Solomon™ Sovereign AI Advisor</strong> and your slide-out <strong>Founder Notebook</strong>—every piece works together so you can focus on landing customers and keeping <strong>100% of the income you make</strong>.
+                  That's why I engineered <strong>1 Click Business</strong> to run 100% automatically for you. From per-facet checkmark approval on your idea cards, to our generative AI website &amp; web app studio with a free preview and 30 days of hosting on Launch Pass, to <strong>Solomon™ Sovereign AI Advisor</strong> and your slide-out <strong>Founder Notebook</strong>—every piece works together so you can focus on landing customers and keeping <strong>100% of the income you make</strong>.
                 </p>
 
                 <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -1237,7 +1228,7 @@ export default function SalesFunnelPage() {
                     onClick={() => setActiveStage(4)}
                     className="btn btn-yellow font-black text-xs sm:text-sm"
                   >
-                    <Rocket className="h-4 w-4 fill-ink" /> Claim Your All-Access Pass With My 14-Day Guarantee →
+                    <Rocket className="h-4 w-4 fill-ink" /> Claim Launch Pass · $49 once →
                   </a>
                   <Link to="/advisor" className="btn btn-quiet font-black text-xs sm:text-sm">
                     <MessageSquare className="h-4 w-4" /> Ask Solomon™ Advisor Anything
@@ -1285,7 +1276,7 @@ export default function SalesFunnelPage() {
               Ready to Launch Your Business in 1 Click?
             </h3>
             <p className="mt-2 text-sm sm:text-base font-bold text-cream/90 max-w-xl mx-auto">
-              Click below for instant, unattended 24/7 access to all 13 AI engines, your free live website studio, Solomon™ Advisor, and your Slide-Out Founder Notebook.
+              Click below for instant, unattended 24/7 access to all 13 AI engines, your website studio, Solomon™ Advisor, and your Slide-Out Founder Notebook. Launch Pass is $49 once and includes 30 days of hosting.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-4">
               <button
@@ -1298,7 +1289,7 @@ export default function SalesFunnelPage() {
                 <span>
                   {isCheckingOut
                     ? "Starting Automated Checkout…"
-                    : `Start All-Access Pass (${money(displayPrice(bundle.price))}/mo) →`}
+                    : `Start Launch Pass (${money(displayPrice(bundle.price))} once) →`}
                 </span>
               </button>
               <a

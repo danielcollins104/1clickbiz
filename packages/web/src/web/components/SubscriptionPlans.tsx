@@ -201,7 +201,7 @@ export function SubscriptionPlans({ compact = false }: { compact?: boolean }) {
                   "Live Funding Finder grants",
                   "Ad and social launch pack",
                   "Website export + 30 days live hosting",
-                  "14-day money-back guarantee",
+                  "If your site doesn't go live, you get your $49 back.",
                 ].map((feat) => (
                   <li key={feat} className="flex items-start gap-2.5">
                     <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center bg-mint text-ink b3">
@@ -237,7 +237,7 @@ export function SubscriptionPlans({ compact = false }: { compact?: boolean }) {
               )}
               <div className="flex items-center justify-center gap-4 text-xs font-bold text-cream/80">
                 <span className="flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-mint" /> 14-day refund guarantee
+                  <ShieldCheck className="h-3.5 w-3.5 text-mint" /> If your site doesn't go live, you get your $49 back.
                 </span>
               </div>
             </div>

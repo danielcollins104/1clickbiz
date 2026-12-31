@@ -68,7 +68,7 @@ const FAQ_ITEMS: FAQItem[] = [
     highlights: [
       "Pay once to launch · 0% revenue or ad-spend take",
       "Launch Pass does not auto-renew",
-      "Protected by our 14-day money-back guarantee",
+      "If your site doesn't go live, you get your $49 back.",
     ],
   },
   {
@@ -76,11 +76,11 @@ const FAQ_ITEMS: FAQItem[] = [
     question: "Does Launch Pass renew, and can I cancel Keep It Live?",
     summary: "Launch Pass is one-time. Keep It Live is optional and can be cancelled anytime.",
     answer:
-      "There are never any setup fees, hosting markups, or lock-in contracts. Billing is handled securely through Stripe. You can switch plans or cancel with a single click from your Account page.",
+      "Launch Pass is $49 one-time and includes 30 days of hosting. After those 30 days, Keep It Live is optional at $19/month, or $15/month billed annually. Billing is handled securely through Stripe. You can cancel Keep It Live with a single click from your Account page.",
     highlights: [
       "Cancel in 1 click from your Account portal—no phone calls or hoops",
       "Keep full access to your tools and exported assets through the end of your billing period",
-      "14-Day No-Questions-Asked Refund if you aren't thrilled with your build",
+      "If your site doesn't go live, you get your $49 back.",
     ],
   },
 ];
@@ -276,8 +276,8 @@ export function FAQ() {
           <div className="flex items-center gap-3.5 bg-white/5 border border-white/15 p-4">
             <ShieldCheck className="h-6 w-6 text-mint shrink-0" />
             <div>
-              <strong className="block text-white text-base font-black">14-Day Money-Back Guarantee</strong>
-              <span className="text-white/90 font-medium">Cancel anytime in 1 click with zero commitments</span>
+              <strong className="block text-white text-base font-black">If your site doesn't go live, you get your $49 back.</strong>
+              <span className="text-white/90 font-medium">Keep It Live stays optional after the included 30 days</span>
             </div>
           </div>
         </div>

@@ -72,7 +72,7 @@ export function FrequentlyBoughtTogether({ currentProduct, allProducts }: Props)
 
   const selectedProducts = stack.filter((p) => selectedSlugs[p.slug]);
   const totalPrice = selectedProducts.reduce((sum, p) => sum + p.price, 0);
-  const bundlePrice = bundle?.price ?? 99;
+  const bundlePrice = bundle?.price ?? 49;
   const bundleBetter = totalPrice >= bundlePrice;
 
   const handleAddSelected = () => {
@@ -153,7 +153,7 @@ export function FrequentlyBoughtTogether({ currentProduct, allProducts }: Props)
                           <p className="display text-sm leading-tight truncate">{item.name}</p>
                         </Link>
                         <p className="text-xs font-bold text-muted truncate">{item.category}</p>
-                        <p className="display text-sm mt-0.5">{money(item.price)}<span className="font-sans text-[10px]">/mo</span></p>
+                        <p className="display text-sm mt-0.5">{item.category === "Bundle" ? money(item.price) : "In Launch Pass"}<span className="font-sans text-[10px]">{item.billing === "one_time" ? " once" : item.billing === "year" ? "/yr" : item.category === "Bundle" ? "/mo" : ""}</span></p>
                       </div>
                     </div>
                   </div>
@@ -176,13 +176,13 @@ export function FrequentlyBoughtTogether({ currentProduct, allProducts }: Props)
               </span>
               <span className="display text-3xl text-ink">
                 {money(totalPrice)}
-                <span className="font-sans text-xs normal-case">/mo</span>
+                <span className="font-sans text-xs normal-case"></span>
               </span>
             </div>
 
             {bundleBetter ? (
               <div className="mt-3 bg-mint p-2.5 border-2 border-ink text-xs font-bold text-ink">
-                <span className="font-black">⚡ Max Value Opportunity:</span> You're getting {selectedProducts.length} tools for {money(totalPrice)}/mo. The <strong>Phase 1 Bundle</strong> gives you ALL 13 tools for only {money(bundlePrice)}/mo!
+                <span className="font-black">⚡ Max Value Opportunity:</span> You're getting {selectedProducts.length} tools for {money(totalPrice)}. <strong>Launch Pass</strong> gives you ALL 13 tools for only {money(bundlePrice)} once!
               </div>
             ) : (
               <p className="mt-2 text-xs font-bold text-ink">
@@ -209,7 +209,7 @@ export function FrequentlyBoughtTogether({ currentProduct, allProducts }: Props)
                 className="btn bg-ink text-sun w-full text-xs font-black shadow-[3px_3px_0px_#79e784] flex items-center justify-center gap-1.5 cursor-pointer hover:bg-neutral-800"
               >
                 <Check className="h-4 w-4" strokeWidth={3} />
-                Subscribe to {selectedProducts.length} Engine{selectedProducts.length === 1 ? "" : "s"} ({money(totalPrice)}/mo)
+                Get Launch Pass ({money(bundlePrice)} once)
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>

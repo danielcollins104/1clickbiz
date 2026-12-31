@@ -118,7 +118,7 @@ export default function AccountPage() {
                     {p.image && <img src={p.image} alt="" className="b3 h-12 w-12 bg-cream object-cover" loading="lazy" />}
                     <div>
                       <p className="font-extrabold">{p.name}</p>
-                      <p className="text-sm font-semibold">{pl.monthly === 0 ? "Complimentary plan" : `${money(pl.monthly)}/mo`}</p>
+                      <p className="text-sm font-semibold">{pl.monthly === 0 ? "Complimentary plan" : pl.planId === "launch_pass" || pl.planId === "phase_1_launch" ? `${money(pl.monthly)} once` : pl.planId === "keep_it_live_annual" ? `${money(pl.monthly)}/yr` : `${money(pl.monthly)}/mo`}</p>
                     </div>
                   </div>
                   <span className={`chip ${pl.canceling ? "bg-cream" : pl.status === "active" ? "bg-mint" : "bg-cream"}`}>

@@ -192,8 +192,8 @@ export function WishlistDrawer() {
 
                       <div className="mt-auto flex items-center justify-between pt-2">
                         <span className="display text-lg text-ink">
-                          {money(item.price)}
-                          <span className="font-sans text-xs normal-case">/mo</span>
+                          {item.category === "Bundle" ? money(item.price) : "In Launch Pass"}
+                          <span className="font-sans text-xs normal-case">{item.slug === "launch-pass" ? " once" : item.slug === "keep-it-live-annual" ? "/yr" : item.slug === "keep-it-live" ? "/mo" : ""}</span>
                         </span>
 
                         <button
@@ -228,7 +228,7 @@ export function WishlistDrawer() {
                 <span className="font-extrabold uppercase text-xs text-muted">Wishlist Total</span>
                 <span className="display text-2xl text-ink">
                   {money(subtotal)}
-                  <span className="font-sans text-sm normal-case font-bold">/mo</span>
+                  <span className="font-sans text-sm normal-case font-bold"></span>
                 </span>
               </div>
 

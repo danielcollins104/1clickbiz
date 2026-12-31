@@ -22,15 +22,15 @@ export function PlatformBenefitsHighlight({ compact = false }: { compact?: boole
   const benefits = [
     {
       num: "BENEFIT 01",
-      badge: "Free Custom Domain + Unlimited Iterations",
+      badge: "Free Preview + Unlimited Iterations",
       title: "Generative AI Live Website & Web App Builder",
-      subtitle: "Create, iterate until satisfied & host 100% free forever",
+      subtitle: "Build and preview your site free. Launch Pass includes 30 days of hosting.",
       description:
-        "Generate an above-and-beyond creative website or interactive web app (calculators, booking tools, quote estimators), iterate as many times as you want with full version history, and host it free on our edge network or your own custom domain.",
+        "Generate an above-and-beyond creative website or interactive web app (calculators, booking tools, quote estimators), iterate as many times as you want with full version history, and preview it free. Launch Pass ($49 one-time) includes 30 days of hosting. Keep It Live is optional after that at $19/month, or $15/month billed annually.",
       highlights: [
         "6 creative presets + custom interactive web app widgets",
         "Unlimited AI iterations & 1-click version history restore",
-        "Free live hosting (/sites/your-brand) + custom domain DNS & SSL",
+        "Preview free; Launch Pass includes 30 days of hosting at /sites/your-brand",
       ],
       ctaLabel: "Open Live Website Studio ↗",
       ctaTo: "/sites/mouth-off",
@@ -120,7 +120,7 @@ export function PlatformBenefitsHighlight({ compact = false }: { compact?: boole
       highlights: [
         "Keep 100% of every dollar you earn—zero platform commissions",
         "Replaces $15,000+ of agency, copywriting & web dev retainers",
-        "14-day 100% money-back guarantee & 1-click cancellation anytime",
+        "If your site doesn't go live, you get your $49 back.",
       ],
       ctaLabel: "View Launch Pass →",
       ctaTo: "/pricing",
@@ -171,7 +171,7 @@ export function PlatformBenefitsHighlight({ compact = false }: { compact?: boole
         {/* Fast Value Pill Strip */}
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {[
-            { label: "Free Live Site + App Studio", sub: "Unlimited iterations + SSL" },
+            { label: "Free Website Preview + App Studio", sub: "Launch Pass includes 30 days of hosting" },
             { label: "Per-Facet ✓ Idea Approval", sub: "Lock what works, iterate rest" },
             { label: "Solomon™ Sovereign AI", sub: "Tri-Core co-founder brain" },
             { label: "Slide-Out Founder Notebook", sub: "1-click save & free editing" },
