@@ -9,8 +9,18 @@ import {
 } from "../../web/lib/ai-website-engine";
 
 export const DEMO_SITE_SLUG = "mouth-off";
-const DEMO_USER_ID = "demo-1click-launch-studio";
+export const DEMO_USER_ID = "demo-1click-launch-studio";
+export const DEMO_SITE_SLUGS = [DEMO_SITE_SLUG] as const;
 const DEMO_EMAIL = "demo@1clickbiz.local";
+
+/** System-owned demos only. A matching slug is not enough on its own. */
+export function isSystemOwnedDemoSite(site: { slug: string; userId: string }): boolean {
+  return site.userId === DEMO_USER_ID && (DEMO_SITE_SLUGS as readonly string[]).includes(site.slug);
+}
+
+export function isDemoSiteSlug(slug: string): boolean {
+  return (DEMO_SITE_SLUGS as readonly string[]).includes(slug);
+}
 
 const DEMO_INTAKE = {
   idea: "AI-powered business launch & automation studio helping local founders go live in one day",
@@ -80,6 +90,7 @@ function demoAssets(site: Record<string, unknown>) {
 /** Insert the public homepage demo site if the slug is not already published. */
 export async function ensureDemoSite() {
   const existing = await db.query.businesses.findFirst({ where: eq(businesses.slug, DEMO_SITE_SLUG) });
+  if (existing && !isSystemOwnedDemoSite(existing)) return existing;
   if (existing) {
     const siteRow = await db.query.assets.findFirst({
       where: and(eq(assets.businessId, existing.id), eq(assets.tool, "website-generator")),
