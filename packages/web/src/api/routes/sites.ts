@@ -9,7 +9,7 @@ import { signImages } from "../lib/s3";
 import { notify, appUrl } from "../services/email";
 import { user } from "../database/schema";
 import { palette } from "../agent/generators";
-import { DEMO_SITE_SLUG, ensureDemoSite } from "../database/seed-demo-site";
+import { ensureDemoSite, isDemoSiteSlug, isSystemOwnedDemoSite } from "../database/seed-demo-site";
 import {
   collectWebsiteContext,
   generateCreativeWebsite,
@@ -30,13 +30,14 @@ function limited(key: string) {
 export const sites = {
   /** Public: everything needed to render /sites/:slug. */
   get: withUser.input(z.object({ slug: z.string() })).handler(async ({ input, context }) => {
-    if (input.slug === DEMO_SITE_SLUG) await ensureDemoSite();
+    if (isDemoSiteSlug(input.slug)) await ensureDemoSite();
     const biz = await db.query.businesses.findFirst({ where: eq(businesses.slug, input.slug) });
     if (!biz) throw new ORPCError("NOT_FOUND", { message: "Site not found" });
     const rows = await db.select().from(assets).where(eq(assets.businessId, biz.id));
     const map = Object.fromEntries(rows.filter((r) => r.content).map((r) => [r.tool, r.content!]));
     if (!map["website-generator"]) throw new ORPCError("NOT_FOUND", { message: "This site hasn't been generated yet." });
-    if (siteNeedsUpgrade(map["website-generator"] as Partial<CreativeSiteData>)) {
+    // Customer sites keep stored copy on read. Only the system-owned demo is rewritten.
+    if (isSystemOwnedDemoSite(biz) && siteNeedsUpgrade(map["website-generator"] as Partial<CreativeSiteData>)) {
       const upgraded = generateCreativeWebsite({
         businessName: biz.name,
         location: biz.intake.location,

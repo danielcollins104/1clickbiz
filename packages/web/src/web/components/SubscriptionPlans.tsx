@@ -83,7 +83,7 @@ export function SubscriptionPlans({ compact = false }: { compact?: boolean }) {
     >
       <div id="pricing" className="mx-auto max-w-[1400px] px-4 md:px-8">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-          <div>
+          <div className="min-w-0">
             <p className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.2em]">
               <Sparkles className="h-4 w-4" strokeWidth={3} /> Pay once to launch · 0% revenue or ad-spend take
             </p>
@@ -95,20 +95,20 @@ export function SubscriptionPlans({ compact = false }: { compact?: boolean }) {
             </p>
           </div>
 
-          <div className="b3 hard flex flex-wrap items-center bg-paper p-1.5 max-w-full">
+          <div className="b3 hard inline-flex w-fit max-w-full min-w-max shrink-0 flex-nowrap items-center bg-paper p-1">
             <button
               type="button"
               onClick={() => setBillingCycle("monthly")}
-              className={`cursor-pointer px-4 py-2 text-xs font-black uppercase tracking-wider transition-all ${
+              className={`cursor-pointer whitespace-nowrap px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-all ${
                 billingCycle === "monthly" ? "bg-ink text-sun" : "text-ink hover:bg-cream"
               }`}
             >
-              Keep It Live monthly
+              Monthly
             </button>
             <button
               type="button"
               onClick={() => setBillingCycle("annual")}
-              className={`flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-black uppercase tracking-wider transition-all ${
+              className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-all ${
                 billingCycle === "annual" ? "bg-ink text-sun" : "text-ink hover:bg-cream"
               }`}
             >

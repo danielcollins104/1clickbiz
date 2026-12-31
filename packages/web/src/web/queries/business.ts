@@ -17,7 +17,6 @@ import {
   defaultPricingForContext,
   generateCreativeWebsite,
   iterateCreativeWebsite,
-  siteNeedsUpgrade,
   type CreativeSiteData,
 } from "../lib/ai-website-engine";
 import type { Intake } from "../../api/database/schema";
@@ -436,7 +435,8 @@ function getLocalBusinesses(): StoredLocalBusiness[] {
           }
 
           const siteContent = b.assets?.["website-generator"]?.content as Partial<CreativeSiteData> | undefined;
-          if (!siteContent || siteNeedsUpgrade(siteContent)) {
+          // Keep stored customer copy on read. Full-length text arrives the next time the owner regenerates.
+          if (!siteContent) {
             const context = collectWebsiteContext({
               name: b.name,
               intake: b.intake,
