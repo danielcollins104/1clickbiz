@@ -73,7 +73,7 @@ export default function WishlistPage() {
               </p>
               <p className="display text-3xl text-ink">
                 {money(subtotal)}
-                <span className="font-sans text-sm font-bold">/mo</span>
+                <span className="font-sans text-sm font-bold"></span>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

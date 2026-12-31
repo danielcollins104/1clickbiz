@@ -141,7 +141,7 @@ function generateFacetVariation(
     }
     case "firstStep": {
       const steps = [
-        `Share your free live 1-Click website link with 10 warm contacts and offer a "Founding 5" VIP discount this week${noteSuffix}.`,
+        `Share your 1-Click website link with 10 warm contacts and offer a "Founding 5" VIP discount this week${noteSuffix}.`,
         `Post a before/after or quick demo of your ${cleanTopic.toLowerCase()} offer in 3 local groups with a direct link to your online quote calculator${noteSuffix}.`,
         `Send a friendly 2-sentence invite to 15 people you know offering a risk-free starter package in exchange for a launch testimonial${noteSuffix}.`,
         `Turn on your live hosted website today, pick your 3 pricing tiers, and book your very first paying customer within 7 days${noteSuffix}.`,
@@ -444,7 +444,7 @@ export function IdeaViewer({ content, bizId, choose, choosing }: ViewerProps) {
             const summaryText = idea.summary || (idea as any).oneLiner || "";
             const firstStepText =
               idea.firstStep ||
-              "Launch your free hosted website and invite your first 5 founding customers this week.";
+              "Publish your website with Launch Pass and invite your first 5 founding customers this week.";
             const scoreNum =
               typeof idea.score === "number" && !Number.isNaN(idea.score)
                 ? Math.round(idea.score)

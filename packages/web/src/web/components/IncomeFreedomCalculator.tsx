@@ -64,7 +64,7 @@ const INCOME_PATHS: IncomePath[] = [
     whyItWorks:
       "Homeowners pay immediately upon completion, and your built-in instant quote calculator turns website visitors into booked jobs.",
     firstSaleTip:
-      "Post your free live website link in 3 neighborhood Facebook/Nextdoor groups with a 'Founding Neighbor $50 Off' offer.",
+      "Post your website link in 3 neighborhood Facebook/Nextdoor groups with a 'Founding Neighbor $50 Off' offer.",
   },
   {
     id: "b2b-consulting",
@@ -115,7 +115,7 @@ const INCOME_PATHS: IncomePath[] = [
     whyItWorks:
       "Deliver 1-to-many accountability and structured programs online from your laptop with recurring monthly memberships.",
     firstSaleTip:
-      "Invite 10 people to a '14-Day Kickstart Challenge' hosted right on your free live website.",
+      "Invite 10 people to a '14-Day Kickstart Challenge' hosted right on your website.",
   },
   {
     id: "custom",
@@ -132,7 +132,7 @@ const INCOME_PATHS: IncomePath[] = [
     whyItWorks:
       "The launch engines adapt to any custom product, service, or local business—building your tailored pricing, brand, and website preview.",
     firstSaleTip:
-      "Launch your free live website with an interactive quote/booking form and share your Founding Offer with your first 10 prospects.",
+      "Launch your website with an interactive quote/booking form and share your Founding Offer with your first 10 prospects.",
   },
 ];
 
@@ -454,7 +454,7 @@ export function IncomeFreedomCalculator() {
                     <DollarSign className="h-4 w-4" /> Website preview, then Launch Pass hosting:
                   </span>
                   <span className="bg-mint px-2 py-0.5 border border-ink">
-                    $0 / Free Forever
+                    Preview free · $49 Launch Pass includes 30 days
                   </span>
                 </li>
                 <li className="flex items-center justify-between">
@@ -485,7 +485,7 @@ export function IncomeFreedomCalculator() {
               <p className="text-[11px] font-extrabold text-center text-ink/80 flex items-center justify-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 <span>
-                  100% Founder Ownership · 14-Day Money-Back Guarantee · Cancel Anytime
+                  100% Founder Ownership · If your site doesn't go live, you get your $49 back.
                 </span>
               </p>
             </div>

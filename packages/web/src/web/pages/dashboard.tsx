@@ -89,14 +89,14 @@ const LAUNCH_PHASES = [
     step: "PHASE 2",
     title: "Build Your Brand Identity, Colors & Logo",
     subtitle: "Establish how your business looks and sounds—these choices automatically style your live website. Then move to Phase 3 ↓",
-    nextHint: "Leads to Phase 3: Launch Your Free Website & Income Engine ↓",
+    nextHint: "Leads to Phase 3: Preview your website, then publish with Launch Pass ↓",
     bg: "bg-mint",
     slugs: ["brand-generator", "color-font-system", "logo-generation"],
   },
   {
     step: "PHASE 3",
-    title: "Publish Your Free Website & Launch Marketing",
-    subtitle: "Open your free live website builder to create, iterate until satisfied, and host free—then copy your ads and social posts to bring in paying customers! Next: Phase 4 ↓",
+    title: "Preview Your Website & Launch Marketing",
+    subtitle: "Open the website builder to create, iterate until satisfied, and preview free. Launch Pass includes 30 days of hosting—then copy your ads and social posts to bring in paying customers! Next: Phase 4 ↓",
     nextHint: "Leads to Phase 4: Collect Leads, Get Funded & Scale Your Income ↓",
     bg: "bg-cream",
     slugs: ["website-generator", "ad-generator", "social-generator"],
@@ -465,7 +465,7 @@ export default function DashboardPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-xs font-black uppercase tracking-wider text-muted">Your Public Customer Website Link</p>
-                  <span className="chip bg-mint text-ink text-[10px] font-black px-1.5 py-0.2">LIVE &amp; FREE</span>
+                  <span className="chip bg-mint text-ink text-[10px] font-black px-1.5 py-0.2">PREVIEW</span>
                 </div>
                 <p className="font-mono text-sm font-black text-ink break-all mt-0.5">
                   {typeof window !== "undefined" ? window.location.origin : ""}/sites/<span className="text-blue-700 bg-sun/40 px-1 border border-ink/40 font-bold">{data.business.slug}</span>
@@ -503,7 +503,7 @@ export default function DashboardPage() {
                   setEditingSlug(true);
                 }}
                 className="btn btn-sm btn-quiet flex items-center gap-1.5 text-xs font-black border-2 border-ink cursor-pointer"
-                title="Choose your own free custom URL name"
+                title="Choose your own URL name"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 <span>Change URL Name</span>
@@ -567,10 +567,10 @@ export default function DashboardPage() {
                     Action 1 ➔ Leads to Action 2
                   </span>
                   <p className="font-black text-sm mt-1.5">
-                    1. Customize &amp; Publish Your Free Site
+                    1. Customize &amp; Preview Your Site
                   </p>
                   <p className="text-xs font-semibold text-ink/80 mt-1">
-                    Open your live website studio, iterate until it looks 100% right, and publish your free link or custom domain.
+                    Open your website studio, iterate until it looks 100% right, preview free, then publish with Launch Pass (30 days of hosting).
                   </p>
                 </div>
                 <a

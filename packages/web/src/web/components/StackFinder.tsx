@@ -54,7 +54,7 @@ const STACK_PRESETS: Record<`${BusinessType}_${GoalType}`, StackPreset> = {
     description: "Turn your product idea into an active branded business with all 13 tools.",
     slugs: [BUNDLE_SLUG],
     rationale: {
-      [BUNDLE_SLUG]: "All 13 launch tools + 500 AI generations/mo",
+      [BUNDLE_SLUG]: "All 13 launch tools + 200 AI generations",
     },
   },
 
@@ -94,7 +94,7 @@ const STACK_PRESETS: Record<`${BusinessType}_${GoalType}`, StackPreset> = {
     description: "From service design to lead capture and contract readiness.",
     slugs: [BUNDLE_SLUG],
     rationale: {
-      [BUNDLE_SLUG]: "Every Phase 1 tool + 500 AI generations/mo",
+      [BUNDLE_SLUG]: "Every Phase 1 tool + 200 AI generations",
     },
   },
 
@@ -134,7 +134,7 @@ const STACK_PRESETS: Record<`${BusinessType}_${GoalType}`, StackPreset> = {
     description: "All 13 launch tools to open your doors and book your calendar.",
     slugs: [BUNDLE_SLUG],
     rationale: {
-      [BUNDLE_SLUG]: "Complete Phase 1 Launch + 500 AI generations/mo",
+      [BUNDLE_SLUG]: "Complete Phase 1 Launch + 200 AI generations",
     },
   },
 
@@ -174,7 +174,7 @@ const STACK_PRESETS: Record<`${BusinessType}_${GoalType}`, StackPreset> = {
     description: "From product idea to funded launch and customer pipeline.",
     slugs: [BUNDLE_SLUG],
     rationale: {
-      [BUNDLE_SLUG]: "All 13 Phase 1 tools + 500 AI generations/mo",
+      [BUNDLE_SLUG]: "All 13 Phase 1 tools + 200 AI generations",
     },
   },
 };
@@ -316,11 +316,11 @@ export function StackFinder() {
               <div className="text-right">
                 <span className="display text-3xl md:text-4xl text-ink">
                   {money(totalPrice)}
-                  <span className="font-sans text-xs normal-case">/mo</span>
+                  <span className="font-sans text-xs normal-case">{isBundle ? " once" : ""}</span>
                 </span>
                 {!isBundle && totalPrice >= 79 && (
                   <p className="text-[11px] font-black text-emerald-800">
-                    Bundle saves you ${totalPrice - 79}/mo
+                    Launch Pass saves you ${totalPrice - 49} vs buying tools separately
                   </p>
                 )}
               </div>
@@ -343,7 +343,7 @@ export function StackFinder() {
                         <Link to={`/product/${p.slug}`} className="hover:underline">
                           <p className="display text-sm truncate">{p.name}</p>
                         </Link>
-                        <p className="text-[11px] font-bold text-muted">{money(p.price)}/mo</p>
+                        <p className="text-[11px] font-bold text-muted">{p.slug === BUNDLE_SLUG ? `${money(p.price)} once` : "In Launch Pass"}</p>
                       </div>
                     </div>
 
@@ -383,7 +383,7 @@ export function StackFinder() {
                   className="btn btn-sm bg-ink text-sun text-xs font-black shadow-[2px_2px_0px_#79e784] flex items-center gap-1.5 cursor-pointer hover:bg-neutral-800"
                 >
                   <Check className="h-4 w-4" strokeWidth={3} />
-                  Subscribe to {isBundle ? "All-Access" : "This 3-Tool Stack"}
+                  {isBundle ? "Get Launch Pass · $49 once" : "Get Launch Pass"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>

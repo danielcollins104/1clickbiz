@@ -8,7 +8,7 @@
 
 - **Idea → Launch pipeline** — answer 8 questions once; every tool runs in order with one shared brand
 - **AI business advisor (Solomon™)** — knows your plan, pricing, site and leads; rewrites any asset on command
-- **Free hosted customer sites** — live at `/sites/your-name`, on your domain, or as an HTML5 download
+- **Customer sites** — preview free, then Launch Pass includes 30 days of hosting at `/sites/your-name`
 - **Built-in lead CRM** — sites collect leads straight into your dashboard
 - **Launch Pass** — $49 one-time, full exports, Funding Finder, ads, social, and 30 days of hosting
 - **Keep It Live** — optional $19/mo or $15/mo billed annually for ongoing hosting and refreshes

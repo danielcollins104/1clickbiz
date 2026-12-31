@@ -107,7 +107,7 @@ export function RoiCalculator() {
 
           <div className="flex items-center gap-2 text-xs font-black uppercase text-ink bg-sun px-3 py-1.5 b3 border-2 border-ink">
             <ShieldCheck className="h-4 w-4 text-ink" />
-            <span>100% Money-Back Guarantee</span>
+            <span>If your site doesn't go live, you get your $49 back.</span>
           </div>
         </div>
 

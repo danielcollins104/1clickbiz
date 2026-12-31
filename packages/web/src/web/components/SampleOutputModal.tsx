@@ -57,7 +57,7 @@ export const SAMPLE_OUTPUTS: Record<string, SampleData> = {
     badge: "Tool 07 Output",
     subtitle: "Instant conversion-optimized web page with lead capture form directly connected to your CRM.",
     deliverables: [
-      { label: "Published Address", value: "1clickbiz.run.place/sites/yourbusiness (Free SSL + hosting included)" },
+      { label: "Published Address", value: "Preview free at /sites/yourbusiness. Launch Pass includes 30 days of hosting." },
       { label: "Conversion Architecture", value: "Hero proposition, social proof strip, pricing tiers, and direct checkout form." },
       { label: "SEO Structured Data", value: "Pre-configured Schema.org metadata and Google Search description." },
       { label: "CRM Automation", value: "Every customer submission flows immediately into your Phase 1 CRM." },
@@ -95,7 +95,7 @@ export const SAMPLE_OUTPUTS: Record<string, SampleData> = {
     deliverables: [
       { label: "13 AI Engines Queue In Order", value: "Idea -> Name -> Plan -> Brand -> Logo -> Website -> Ads -> Social -> CRM" },
       { label: "Unified Brand Identity", value: "Every asset shares identical typography, color system, and magnetic voice." },
-      { label: "500 AI Generations / Month", value: "Regenerate, tweak, or expand any copy or graphic whenever you want." },
+      { label: "200 AI Generations", value: "Regenerate, tweak, or expand any copy or graphic whenever you want." },
       { label: "Cost Comparison", value: "Preview free, then Launch Pass = $49 once. Keep It Live is optional." },
     ],
     founderTestimonial: "The handoff between tools is magic. Name picked my domain, plan fed the logo, and logo went straight onto the live website.",
@@ -233,8 +233,8 @@ export function SampleOutputModal({
           <div>
             <span className="text-xs font-black uppercase text-muted block">Pricing</span>
             <p className="display text-2xl text-ink leading-tight">
-              {money(product.price)}
-              <span className="font-sans text-xs font-bold normal-case text-muted">/month</span>
+              {product.category === "Bundle" ? money(product.price) : "Launch Pass"}
+              <span className="font-sans text-xs font-bold normal-case text-muted">{product.billing === "one_time" ? " once" : product.billing === "year" ? "/year" : product.category === "Bundle" ? "/month" : " · $49 once"}</span>
             </p>
           </div>
 

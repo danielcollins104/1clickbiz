@@ -231,8 +231,8 @@ export default function SitePage({ slug }: { slug: string }) {
     }
     flashBanner(
       customDomainInput.trim()
-        ? `🌐 Published free at /sites/${cleanSlug} and linked custom domain ${customDomainInput.trim()}!`
-        : `🌐 Published free at ${window.location.origin}/sites/${cleanSlug}!`
+        ? `🌐 Published at /sites/${cleanSlug} and linked custom domain ${customDomainInput.trim()}!`
+        : `🌐 Published at ${window.location.origin}/sites/${cleanSlug}!`
     );
   };
 
@@ -271,7 +271,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   <Sparkles className="h-3.5 w-3.5 fill-ink" /> Generative AI Website &amp; Web App Builder
                 </span>
                 <span className="text-xs font-bold text-mint hidden md:inline">
-                  Create → Iterate Until 100% Satisfied → Host Free at Your URL or Custom Domain
+                  Create → Iterate Until 100% Satisfied → Preview free, then 30 days of hosting with Launch Pass
                 </span>
               </div>
 
@@ -290,7 +290,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   className="bg-paper/10 hover:bg-paper/20 text-paper border border-paper/30 px-3 py-1 text-xs font-black uppercase flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedLink ? <Check className="h-3.5 w-3.5 text-mint" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedLink ? "Copied Live URL!" : "Copy Free Live Link"}
+                  {copiedLink ? "Copied Live URL!" : "Copy Site Link"}
                 </button>
                 <button
                   type="button"
@@ -369,7 +369,7 @@ export default function SitePage({ slug }: { slug: string }) {
                         : "bg-cream text-ink hover:bg-paper"
                     }`}
                   >
-                    <Globe className="h-4 w-4" /> Step 3: Go Live Free &amp; Make Income!
+                    <Globe className="h-4 w-4" /> Step 3: Publish &amp; Make Income!
                   </button>
                 </div>
 
@@ -613,7 +613,7 @@ export default function SitePage({ slug }: { slug: string }) {
                           🎉 Happy with your website &amp; interactive calculator below? You’re ready for the final step!
                         </p>
                         <p className="text-xs font-bold text-ink/75">
-                          Click the button on the right to move to Step 3, claim your free live URL, and open your doors for income!
+                          Click the button on the right to move to Step 3, preview your site, and publish with Launch Pass!
                         </p>
                       </div>
                       <button
@@ -652,7 +652,7 @@ export default function SitePage({ slug }: { slug: string }) {
                       Keep going — you are 1 click away from owning a real, live income stream!
                     </p>
                     <p className="text-xs sm:text-sm font-bold text-ink/85 leading-relaxed">
-                      Most people only talk about starting a business—you actually built yours! Lock in your free hosted web address (or custom domain) below, share your link with your first customers, and start bringing real business income into your life today!
+                      Most people only talk about starting a business—you actually built yours! Lock in your hosted web address below, share your link with your first customers, and start bringing real business income into your life today! Launch Pass includes 30 days of hosting.
                     </p>
                   </div>
                   <div className="grid gap-6 lg:grid-cols-2">
@@ -660,17 +660,17 @@ export default function SitePage({ slug }: { slug: string }) {
                   <form onSubmit={handleSaveHosting} className="b3 bg-cream p-5 space-y-4">
                     <div className="flex items-center justify-between">
                       <span className="bg-mint text-ink px-2.5 py-0.5 border border-ink text-xs font-black uppercase">
-                        100% Free Instant Hosting
+                        Launch Pass · 30 days of hosting
                       </span>
                       <span className="text-xs font-black uppercase text-emerald-800">● Live &amp; SSL Secured</span>
                     </div>
                     <h3 className="display text-2xl">
-                      Host Free on Our Platform or Connect Your Custom Domain
+                      Publish on Our Platform or Connect Your Custom Domain
                     </h3>
 
                     <div>
                       <label htmlFor="publish-slug-input" className="block text-xs font-black uppercase tracking-wider mb-1">
-                        1. Your Free Hosted Link on This Site:
+                        1. Your hosted link on this site:
                       </label>
                       <div className="flex items-center border-[2.5px] border-ink bg-white">
                         <span className="bg-paper px-3 py-2 text-xs font-bold text-muted border-r-2 border-ink select-none">
@@ -727,7 +727,7 @@ export default function SitePage({ slug }: { slug: string }) {
                   <div className="b3 bg-paper p-5 flex flex-col justify-between space-y-4">
                     <div>
                       <span className="bg-sun text-ink px-2.5 py-0.5 border border-ink text-xs font-black uppercase">
-                        Zero Lock-In · Host Anywhere Free
+                        Zero Lock-In · Export HTML
                       </span>
                       <h3 className="display text-2xl mt-2">
                         Export Standalone HTML5 Web App
@@ -738,7 +738,7 @@ export default function SitePage({ slug }: { slug: string }) {
                       <ul className="mt-3 space-y-1.5 text-xs font-bold text-ink/85">
                         <li>✓ Includes your custom copy, theme colors, and interactive calculator JS</li>
                         <li>✓ 100% self-contained <code>index.html</code> — drag &amp; drop onto Cloudflare Pages or Netlify</li>
-                        <li>✓ Zero monthly hosting fees anywhere</li>
+                        <li>✓ Self-host the exported file on a host you choose</li>
                       </ul>
                     </div>
 

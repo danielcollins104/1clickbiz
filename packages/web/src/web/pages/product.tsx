@@ -143,7 +143,7 @@ export default function ProductPage() {
             <span className="display text-6xl">{p.category === "Bundle" ? money(p.price) : "Included"}</span>
             <span className="pb-2 font-extrabold">{p.billing === "one_time" ? "once" : p.billing === "year" ? "/year" : p.category === "Bundle" ? "/month" : "in Launch Pass"}</span>
             <span className="mb-2 ml-auto chip bg-mint">
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={3} /> {isBundle ? BUNDLE_GENERATIONS : TOOL_GENERATIONS} AI generations / mo
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={3} /> {isBundle ? BUNDLE_GENERATIONS : TOOL_GENERATIONS} AI generations{p.billing === "one_time" ? "" : " / mo"}
             </span>
           </div>
 
@@ -208,7 +208,7 @@ export default function ProductPage() {
                     navigate("/subscribe#checkout");
                   }}
                 >
-                  <Zap className="h-4 w-4 fill-ink" strokeWidth={2.5} /> Subscribe · {money(p.price)}/mo
+                  <Zap className="h-4 w-4 fill-ink" strokeWidth={2.5} /> {p.billing === "one_time" ? `Get Launch Pass · ${money(p.price)} once` : p.billing === "year" ? `Checkout · ${money(p.price)}/year` : p.category === "Bundle" ? `Checkout · ${money(p.price)}/mo` : `Get Launch Pass · $49 once`}
                 </button>
                 {!isBundle && bundleProduct ? (
                   <button
@@ -227,11 +227,11 @@ export default function ProductPage() {
                   </button>
                 )}
                 <p className="sm:col-span-2 text-center text-xs font-bold text-muted flex items-center justify-center gap-2 mt-1">
-                  <span>⚡ Instant SaaS access</span>
+                  <span>⚡ Instant access after checkout</span>
                   <span>•</span>
-                  <span>🔄 Cancel anytime in 1 click</span>
+                  <span>{p.billing === "one_time" || p.category !== "Bundle" ? "Launch Pass does not auto-renew" : "Keep It Live is optional"}</span>
                   <span>•</span>
-                  <span>🔒 256-bit Stripe subscription</span>
+                  <span>🔒 256-bit Stripe checkout</span>
                 </p>
               </>
             )}
@@ -242,7 +242,7 @@ export default function ProductPage() {
 
           <div className="mt-6 grid grid-cols-3 gap-3 text-xs font-extrabold uppercase">
             <div className="b3 flex items-center gap-2 bg-cream p-3"><ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={3} /> Stripe checkout</div>
-            <div className="b3 flex items-center gap-2 bg-cream p-3"><RefreshCw className="h-4 w-4 shrink-0" strokeWidth={3} /> Cancel anytime</div>
+            <div className="b3 flex items-center gap-2 bg-cream p-3"><RefreshCw className="h-4 w-4 shrink-0" strokeWidth={3} /> {p.billing === "one_time" || p.category !== "Bundle" ? "Pay once" : "Cancel anytime"}</div>
             <div className="b3 flex items-center gap-2 bg-cream p-3"><Wand2 className="h-4 w-4 shrink-0" strokeWidth={3} /> Edit by typing</div>
           </div>
 
@@ -302,7 +302,7 @@ export default function ProductPage() {
             <div className="flex items-center gap-3 shrink-0">
               <div className="text-right">
                 <span className="display text-xl md:text-2xl">{money(p.price)}</span>
-                <span className="text-xs font-extrabold text-muted">/mo</span>
+                <span className="text-xs font-extrabold text-muted">{p.billing === "one_time" ? " once" : p.billing === "year" ? "/year" : p.category === "Bundle" ? "/mo" : " in Launch Pass"}</span>
               </div>
               <button
                 type="button"
@@ -321,7 +321,7 @@ export default function ProductPage() {
                 }}
               >
                 <Zap className="h-3.5 w-3.5 fill-ink" strokeWidth={2.5} />
-                Subscribe Now
+                {p.billing === "one_time" || p.category !== "Bundle" ? "Get Launch Pass" : "Checkout"}
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={3} />
               </button>
             </div>

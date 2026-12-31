@@ -45,7 +45,7 @@ Email templates are implemented but real delivery and email-based password reset
 
 ## 5. Publishing and final checks
 
-Use **Publish** in the Runable website preview dashboard to update the published site. Review Terms, Privacy and Refund language for AI Service Hub LLC (Minnesota, USA) with the owner/legal adviser before accepting paying customers. 14-day money-back guarantee; statutory rights still apply; Keep It Live cancellation retains access through the paid period. Launch Pass does not auto-renew.
+Use **Publish** in the Runable website preview dashboard to update the published site. Review Terms, Privacy and Refund language for AI Service Hub LLC (Minnesota, USA) with the owner/legal adviser before accepting paying customers. If your site doesn't go live, you get your $49 back. Statutory rights still apply; Keep It Live cancellation retains access through the paid period. Launch Pass does not auto-renew.
 
 Check the published site after publishing:
 - Google sign-in and authorized admin access; non-admin access denied.
