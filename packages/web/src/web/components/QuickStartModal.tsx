@@ -356,11 +356,26 @@ export function QuickStartModal() {
             {activeTab === "custom" ? (
               /* Custom Quick Builder Tab (Default) */
               <div className="space-y-5">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <p className="text-xs font-black uppercase tracking-widest text-muted">
-                      Step 1: 1-Question Custom Start
-                    </p>
+                <div className="border-[3px] border-ink bg-white p-3.5 sm:p-4 shadow-[4px_4px_0px_#000]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 bg-mint text-ink text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 border-2 border-ink shadow-[2px_2px_0px_#000]">
+                        {customForm.idea.trim() ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                            <span>Step 1 Complete</span>
+                          </>
+                        ) : (
+                          <>
+                            <ArrowRight className="h-3.5 w-3.5 stroke-[3]" />
+                            <span>Start Here · Required</span>
+                          </>
+                        )}
+                      </span>
+                      <span className="text-[11px] font-black uppercase tracking-wider text-muted">
+                        Fill in 4 quick fields below
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab("presets")}
@@ -369,8 +384,16 @@ export function QuickStartModal() {
                       Need inspiration? Browse 6 Curated Archetypes →
                     </button>
                   </div>
-                  <label htmlFor="custom-idea-input" className="block text-sm sm:text-base font-black text-ink mb-2">
-                    What business do you want to launch, or what are you skilled at?
+                  <label
+                    htmlFor="custom-idea-input"
+                    className="flex items-start sm:items-center gap-2 text-sm sm:text-base font-black text-ink mb-2.5 cursor-pointer"
+                  >
+                    <span className="inline-grid h-6 w-6 shrink-0 place-items-center bg-ink text-mint text-xs font-black border-2 border-ink shadow-[2px_2px_0px_#000]">
+                      1
+                    </span>
+                    <span className="bg-mint px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0px_#000] leading-snug">
+                      What business do you want to launch, or what are you skilled at?
+                    </span>
                   </label>
                   <textarea
                     id="custom-idea-input"
@@ -378,13 +401,17 @@ export function QuickStartModal() {
                     rows={4}
                     value={customForm.idea}
                     onChange={(e) => setCustomForm({ ...customForm, idea: e.target.value, skills: e.target.value })}
-                    placeholder="e.g. Specialty cold-brew coffee subscription for offices, or mobile bike repair..."
-                    className="w-full border-[3px] border-ink bg-white p-3.5 font-semibold text-sm outline-none focus:bg-sun/20 shadow-[2px_2px_0px_#000]"
+                    placeholder="Start typing here... e.g. Specialty cold-brew coffee subscription for offices, or mobile bike repair"
+                    className={`w-full border-[3px] border-ink bg-white p-3.5 font-semibold text-sm outline-none focus:bg-cream/40 transition-shadow ${
+                      !customForm.idea.trim()
+                        ? "shadow-[4px_4px_0px_#79e784] focus:shadow-[4px_4px_0px_#131313]"
+                        : "shadow-[3px_3px_0px_#000]"
+                    }`}
                   />
 
                   {/* Suggestion Chips */}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-black uppercase text-muted mr-1">Quick ideas (click to add):</span>
+                    <span className="text-xs font-black uppercase text-muted mr-1">Or tap a quick idea:</span>
                     {SUGGESTIONS.map((sug) => (
                       <button
                         key={sug}
@@ -406,7 +433,7 @@ export function QuickStartModal() {
                             };
                           })
                         }
-                        className="text-xs font-bold bg-white hover:bg-sun px-2.5 py-1.5 border border-ink transition-colors cursor-pointer"
+                        className="text-xs font-bold bg-white hover:bg-mint px-2.5 py-1.5 border border-ink transition-colors cursor-pointer"
                       >
                         + {sug}
                       </button>
@@ -416,8 +443,16 @@ export function QuickStartModal() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label htmlFor="custom-location-input" className="block text-xs font-black uppercase text-ink mb-1">
-                      Your Location
+                    <label
+                      htmlFor="custom-location-input"
+                      className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-ink mb-2 cursor-pointer"
+                    >
+                      <span className="inline-grid h-5 w-5 shrink-0 place-items-center bg-ink text-mint text-[11px] font-black border border-ink">
+                        2
+                      </span>
+                      <span className="bg-mint px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0px_#000] tracking-wide">
+                        Your Location
+                      </span>
                     </label>
                     <input
                       id="custom-location-input"
@@ -426,20 +461,28 @@ export function QuickStartModal() {
                       value={customForm.location}
                       onChange={(e) => setCustomForm({ ...customForm, location: e.target.value })}
                       placeholder="City, State, Country"
-                      className="w-full border-2 border-ink bg-white p-2.5 text-xs font-bold outline-none"
+                      className="w-full border-[2.5px] border-ink bg-white p-2.5 text-xs font-bold outline-none shadow-[2px_2px_0px_#000] focus:bg-cream/40 focus:shadow-[3px_3px_0px_#000] transition-shadow"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="custom-budget-select" className="block text-xs font-black uppercase text-ink mb-1">
-                      Starting Budget
+                    <label
+                      htmlFor="custom-budget-select"
+                      className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-ink mb-2 cursor-pointer"
+                    >
+                      <span className="inline-grid h-5 w-5 shrink-0 place-items-center bg-ink text-mint text-[11px] font-black border border-ink">
+                        3
+                      </span>
+                      <span className="bg-mint px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0px_#000] tracking-wide">
+                        Starting Budget
+                      </span>
                     </label>
                     <select
                       id="custom-budget-select"
                       aria-label="Starting Budget"
                       value={customForm.budget}
                       onChange={(e) => setCustomForm({ ...customForm, budget: e.target.value })}
-                      className="w-full border-2 border-ink bg-white p-2.5 text-xs font-bold outline-none"
+                      className="w-full border-[2.5px] border-ink bg-white p-2.5 text-xs font-bold outline-none shadow-[2px_2px_0px_#000] focus:bg-cream/40 focus:shadow-[3px_3px_0px_#000] transition-shadow"
                     >
                       <option value="Under $500">Under $500</option>
                       <option value="$500–$2,000">$500–$2,000</option>
@@ -449,8 +492,13 @@ export function QuickStartModal() {
                   </div>
 
                   <div>
-                    <span className="block text-xs font-black uppercase text-ink mb-1">
-                      Brand Vibe
+                    <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-ink mb-2">
+                      <span className="inline-grid h-5 w-5 shrink-0 place-items-center bg-ink text-mint text-[11px] font-black border border-ink">
+                        4
+                      </span>
+                      <span className="bg-mint px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0px_#000] tracking-wide">
+                        Brand Vibe
+                      </span>
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {["Bold", "Friendly", "Premium", "Calm", "Expert"].map((t) => (
@@ -458,8 +506,8 @@ export function QuickStartModal() {
                           key={t}
                           type="button"
                           onClick={() => setCustomForm({ ...customForm, tone: t })}
-                          className={`text-xs font-black px-2.5 py-1.5 border border-ink transition-colors cursor-pointer ${
-                            customForm.tone === t ? "bg-ink text-sun shadow-[1px_1px_0px_#000]" : "bg-white text-ink hover:bg-cream"
+                          className={`text-xs font-black px-2.5 py-1.5 border-2 border-ink transition-colors cursor-pointer ${
+                            customForm.tone === t ? "bg-ink text-sun shadow-[2px_2px_0px_#000]" : "bg-white text-ink hover:bg-cream"
                           }`}
                         >
                           {t}
